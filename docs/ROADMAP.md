@@ -57,10 +57,12 @@ Tier PF scenario review completed ✅ 2026-11-24 in draft-54. See [scenarios and
 Tier PG scenario review completed ✅ 2026-11-25 in draft-59. See [acceptance scenarios and specification review](PG_REVIEW.md). Program implementation remains RG001–RG004.
 
 # 8	Tier PH — Audit
-- [ ] PH001  audit events ➕ 2026-10-13
-- [ ] PH002  terminal I/O recording ➕ 2026-10-13
-- [ ] PH003  Session command history ➕ 2026-10-13
-- [ ] PH004  protection of audit records ➕ 2026-10-13
+- [x] PH001  audit events ➕ 2026-10-13 ✅ 2026-11-27
+- [x] PH002  terminal I/O recording ➕ 2026-10-13 ✅ 2026-11-27
+- [x] PH003  Session command history ➕ 2026-10-13 ✅ 2026-11-27
+- [x] PH004  protection of audit records ➕ 2026-10-13 ✅ 2026-11-27
+
+Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003 acceptance scenarios](PH_REVIEW.md).
 
 # 9	Tier PI — Authentication / Identity
 - [ ] PI001  user keys on the Server: format, labels ➕ 2026-10-13

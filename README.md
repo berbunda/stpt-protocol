@@ -18,3 +18,7 @@ Program 0.4.3-0 implements the Session-local command and Attachment selection fo
 [Protocol §18](specs/PROTOCOL.md) defines draft TCP local, remote and dynamic (restricted SOCKS5 CONNECT) forwarding, Connection-scoped lifetime and Server/Client policy (PG001–PG004, draft-59). The [Tier PG scenario review](docs/PG_REVIEW.md) records acceptance criteria. Program 0.5.0-0 implements RG001–RG004 (recorded in draft-60): the foreground `forward` command, opt-in per-Account policy and native Account-authorized sockets. The CLI runs one rule per Connection. UDP forwarding stays in the on-request backlog.
 
 Program 0.5.0-1 completed the [full 41-scenario RG review](docs/RG_REVIEW.md), with cancellation/quota/deadline fixes, foreground migration monitoring and Windows/Linux validation. Specification draft-61 records the result without changing the forwarding wire profile.
+
+Draft-64 defines Server audit, terminal recording and Session command history. The [Tier PH scenario review](docs/PH_REVIEW.md) gives acceptance criteria for RH001–RH003.
+
+Draft-67 records RH003 Session command history in program 0.6.2-1, following the metadata journal and terminal recorder. Linux and Windows support opt-in shell reports and authenticated owner reads. Integrations must suppress private, echo-off and uncertain lines. Visible arguments in eligible commands can contain secrets.

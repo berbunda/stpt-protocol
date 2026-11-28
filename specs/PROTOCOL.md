@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-61 (2026-11-25). Changes: see Document history.
+Specification version: draft-67 (2026-11-28). Changes: see Document history.
 
 # 0	Conventions
 
@@ -337,7 +337,7 @@ capabilities = { * uint => any }   ; capability id => parameters
 - A capability is in effect for the whole Connection only if the Server selected it.
 - Capability ids: 0 is reserved; 0x00000001–0xEFFFFFFF are assigned by this specification; 0xF0000000 and above are for private and experimental use.
 
-Assigned capabilities: 1 — `file-transfer` (§16.2), 2 — `client-file-access` (§17.5), 3 — `client-directory-mount` (§17.8), 4 — `tcp-forwarding` (§18.2).
+Assigned capabilities: 1 — `file-transfer` (§16.2), 2 — `client-file-access` (§17.5), 3 — `client-directory-mount` (§17.8), 4 — `tcp-forwarding` (§18.2), 5 — `session-history` (§19.6).
 
 ## 11.3	Message types
 | Range | Use |
@@ -370,6 +370,8 @@ Assigned core types:
 Assigned capability message types (capability 1): 0x4000 — FILES_READY (§16.2); 0x4001 — FILE_REQUEST, 0x4002 — FILE_RESULT, 0x4003 — FILE_ENTRIES, 0x4004 — FILE_ACCEPTED (§16.5); 0x4005 — FILE_DATA, 0x4006 — FILE_END, 0x4007 — FILE_RECEIVED (§16.10).
 
 Capability 2 assigns 0x4010–0x4017 to the kind-3 exchange (§17.5–§17.7). Capability 3 assigns 0x4018–0x401A to directory mounts (§17.8–§17.10). Capability 4 assigns 0x4020–0x4022 to TCP forwarding (§18.2). There are no Connection error or close messages: errors use QUIC mechanisms (§13.1).
+
+Capability 5 assigns 0x4030 to SESSION_HISTORY (§19.6).
 
 ## 11.4	Extension rules
 - A capability defines its id, parameters, messages, fields and channel kinds. An Endpoint MUST NOT send any of them unless the capability is in effect.
@@ -461,14 +463,14 @@ Errors use QUIC mechanisms; there is no error message:
   - A close initiated by the STPT implementation (every application close, and a transport close it chooses itself) MUST have an empty reason phrase before the Connection is Authenticated. Afterwards the reason phrase MAY contain a short diagnostic text and MUST NOT contain secrets.
   - Diagnostic text that the QUIC or TLS implementation adds on its own to a transport close (e.g. after a failed TLS handshake) is outside this rule. An implementation SHOULD suppress it before authentication where its QUIC or TLS implementation allows.
   - The reason phrase is for diagnostics only: a receiver MUST NOT derive behaviour from it.
-- The Server SHOULD record the exact reason of every rejection (Connection, authentication, Channel, request) in its local log. The peer receives only the error code; the administrator diagnoses from the log.
+- The Server SHOULD record the specific reason for a rejection as a bounded local reason code (§19.1–19.2). Diagnostics at every verbosity MUST exclude transcripts, history text, authentication proofs and rejected payloads. The peer receives the applicable protocol error.
 
 ## 13.2	Error codes
 | Code | Name | Scope | Meaning |
 |---|---|---|---|
 | 0 | NO_ERROR | Connection, stream | regular close |
 | 1 | PROTOCOL_VIOLATION | Connection | peer violated this specification (§0.2) |
-| 2 | INTERNAL_ERROR | Connection, stream | local failure |
+| 2 | INTERNAL_ERROR | Connection, stream, request | local failure |
 | 3 | VERSION_NEGOTIATION_FAILED | Connection | no common wire version (§11.1) |
 | 4 | AUTH_FAILED | Connection | authentication attempts exhausted (§12.4) |
 | 5 | TIMEOUT | Connection, stream | a protocol deadline expired (§13.3, §16.2, §16.13) |
@@ -778,7 +780,7 @@ session-id = bstr .size 16
 - A Session is created by opening a terminal Channel without a Session ID (§14.3); there is no separate create request. It is Running once its primary process has started. If the start fails, the Channel is rejected and the Session is Terminated before its ID was ever sent.
 - A Session that runs without an Attachment from the start is Client behaviour: the Client opens the Channel and ends it with FIN after TERMINAL_ATTACHED.
 - Detach is the Client FIN on the terminal Channel (§14.10); a closed Connection detaches as well. Other forms of detach: §15.9.
-- While a Session has no Attachment, the Server MUST keep reading its output, so its processes never block on a full PTY or pipe. Output is discarded except what the output buffer keeps (§15.11).
+- While a Session has no Attachment, the Server MUST keep reading its output, so its processes never block on a full PTY or pipe. The output buffer retains recent bytes (§15.11). Independently authorized terminal recording also receives new output at the Session source (§19.4).
 
 ## 15.6	Termination
 ```
@@ -1589,6 +1591,96 @@ SOCKS has no local user authentication in this profile. The listener MUST defaul
 Only after FORWARD_CONNECTED success does the Client send SOCKS REP 0x00, using its field 1 as BND.ADDR/BND.PORT, and begin data relay. Failure maps ACCESS_DENIED to 0x02, NETWORK_UNREACHABLE to 0x03, NAME_NOT_FOUND/HOST_UNREACHABLE to 0x04, CONNECTION_REFUSED to 0x05, UNSUPPORTED address to 0x08 and other failures (including TIMEOUT/limits/cancellation) to 0x01. Failure replies use an all-zero IPv4 bound address/port and close promptly (within the RFC's 10 s maximum). A locally failed reply write aborts the flow. After successful reply, TCP EOF/reset and QUIC FIN/reset follow §18.6. No SOCKS request is automatically retried on Connection loss. UDP remains outside PG001–PG004 even though the tunnel itself runs over QUIC/UDP.
 
 
+# 19 Server audit, terminal recording and Session history (PH001–PH004, draft)
+
+Implementation status. Since program 0.6.0-0 (RH001), the Server implements a configurable metadata journal with protected local storage on Linux and a separate local collector on Windows. Program 0.6.1-0 implements PH002 output recording on Linux and Windows. Both native PTY backends suppress input collection because delivery-time echo cannot be established. Program 0.6.2-1 implements shell-reported history and negotiated, paged reads (§19.5–19.6).
+
+## 19.1 Events (PH001)
+
+The §19.1 event log is a local Server facility. Only the separate history read operation uses capability 5 (§19.6). A Server implementing this draft MUST record the following transitions and decisions from its own observations.
+
+| Subject | Events |
+| --- | --- |
+| Connection and authentication | Connection established and closed, authentication accepted or refused, handshake rejected or timed out where the Server has Connection state. |
+| Session and Attachment | Session creation, attach, detach and termination requests and their outcomes, Attachment loss, observed process exit and Session expiry. Connection loss can detach an Attachment while its Session continues to run. |
+| Server files (§16) | Operation and resume decisions, transfer completion, refusal, cancellation or failure. Record the operation class and distinguish an accepted upload from successful publication. |
+| Client files (§17) | Request routed or refused, peer-reported result, mount established or removed as observed by the Server. Attribute peer reports to the Client. A lost reply leaves the remote outcome unknown. |
+| Forwarding (§18) | Rule creation and closure, flow admission or refusal and flow closure, with forwarding mode and local outcome. |
+| Audit service | Start, orderly stop, changes to audit policy or destination, and detected loss or recovery of logging (§19.3). |
+| Content access | Changes to recording, history or read policy and each Server-mediated transcript or history read decision, including refusals. Record the category and outcome only alongside the common metadata. |
+
+Each record MUST carry a Server timestamp in UTC, an event type, an outcome and, for refusal or failure, a bounded reason code. The Server MUST provide a local ordering within each Server run, including across log rotation. It MUST correlate related events using Server-assigned Connection, Session and Attachment references where available. Session references MUST remain meaningful across detach and reattach. Records MUST identify the authenticated Account and acting User Identity fingerprint when known. Before authentication the actor MUST remain unauthenticated. A Session's creator MUST NOT be substituted for the actor on a later Attachment.
+
+Use a distinct run identifier and a monotonically increasing record sequence so a clock correction, restart or rotated segment cannot make unrelated events appear to be the same event. Concurrent operations on the same Session or Connection MUST be distinguishable by a scoped operation reference for their admission and outcome. A request ID reusable under §8.4 alone is insufficient across its reuse. The Server MUST distinguish an admitted operation from a completed one. Missing completion after a crash leaves the outcome unknown. Cleanup triggered by a timeout or process exit has a Server cause and MUST NOT be attributed to the last attached user.
+
+## 19.2 Record contents and access (PH004)
+
+The Server MUST construct structured, size-bounded records from an allowlist of fields and encode identifiers so that peer input cannot forge a field or a record. It MUST omit terminal input and output in every echo mode, commands and arguments, environment values, filenames and paths, forwarding destinations, file and forwarded bytes, authentication proofs, tokens, private keys and free-form peer or process diagnostics. Recording terminal I/O and maintaining command history are separate features (PH002 and PH003).
+
+The Server MUST use an administrator-controlled destination. From creation, access controls MUST restrict reading to authorized audit readers and writing to the audit service and authorized administrators. Session processes and ordinary STPT Accounts MUST have no access by virtue of their STPT role. The writer MUST append records and MUST refuse destinations that an untrusted user can replace or redirect. Rotation, archives, backups and exports MUST preserve equivalent confidentiality and integrity protections. Remote export MUST authenticate the destination and protect records in transit. Administrators MUST be able to bound retention by age or size and restrict deletion to authorized retention or administrative actions. Local access controls alone provide no evidence against alteration by a compromised Server administrator.
+
+The Server MUST check the opened sink and its access controls at creation, reopen and rotation, before the first write. It MUST reject any sink whose protection from Session processes it cannot enforce, including when the service and Session share an OS identity. The same rule applies to spools and temporary copies. A destination pathname or a file mode alone is insufficient if the Session can still replace, truncate or read the object.
+
+## 19.3 Resource limits and failure (PH004)
+
+The Server MUST bound audit memory and disk use. It MAY aggregate repeated identical refusals under load if it preserves the event class, reason, count and time interval. If records are lost or the destination becomes unsafe or unavailable, the Server MUST signal degraded audit through a protected local diagnostic independent of the failed destination. On recovery it MUST record the affected interval and the number of lost records if known, marking unknown counts explicitly. It MUST NOT fall back to an unprotected destination or disclose audit diagnostics to the peer.
+
+Local policy MAY require audit for admission. Under that policy the Server MUST obtain protected acceptance of the admission record before authorizing a new action and MUST refuse admission if it cannot do so. Audit failure MUST NOT prevent revocation, detach, termination or resource cleanup.
+
+For §19.3 mandatory admission, protected acceptance means the append has been acknowledged by protected persistent storage or a protected persistent spool. Enqueuing in volatile memory is insufficient. An unavailable sink or expired bounded wait MUST produce the operation's existing generic failure before dispatch or disclosure. A subsequent failure to record the outcome triggers loss reporting and MUST NOT replay the operation. Aggregate only refusals with the same actor and correlation context, and bound aggregation state and diagnostic emission under sustained failure.
+
+## 19.4 Terminal recording (PH002)
+
+The Server MUST disable input capture, output capture and command history by default. Each requires explicit Server policy for the Account. Operators MUST disclose the enabled categories and retention to users before capture. Enabling one category MUST NOT implicitly enable another. Capture starts with eligible new data only. The §15.11 replay buffer MUST NOT be imported into a recording.
+
+| Source | Capture rule |
+|---|---|
+| Input | Capture only bytes actually accepted by the Session PTY from a writable Attachment, in Server delivery order, with the originating Attachment ID. The Server MUST establish that echo was enabled for those bytes at delivery. If echo is off, unknown or could have changed between observation and delivery, discard them from capture before buffering or persistence. Never capture piped stdin. |
+| Output | Capture each new chunk once at the Session output source, including while detached. Preserve the merged stream for a PTY and distinguish stdout from stderr for pipes. Exclude replay, per-Attachment fan-out and modes synthesized at attach. Output is sensitive even with echo disabled because a process can print secrets itself. |
+
+The recorder MUST bind each chunk to the owner Account and Session, label its direction and stream, and preserve Server observation order within the Session. Detach, takeover, migration and reattach MUST NOT restart the recording. Capture ends when its policy is disabled or the Session output has drained after exit and input has closed. Omitted private input MUST leave no per-keystroke placeholder, length or timing record.
+
+Recordings and history MUST be stored separately from §19.1 events and diagnostic logs. Apply the storage, rotation, retention and loss protections of §19.2–19.3 to both content stores, with separate authorization for reading content. Bound queued bytes, retained bytes and retention time. On recorder overload or failure, discard affected capture, mark the gap without payload and keep terminal delivery and cleanup operational. A reader MUST treat content as untrusted and escape control characters for display. This profile defines no remote transcript download.
+
+At partial PTY writes, apply the §19.4 input rule to each accepted prefix exactly once. A backend without reliable delivery-time echo evidence MUST suppress input capture while permitting independently enabled output capture. Intentional suppression is not recorder loss. On a capture-policy change, order collection against the change and discard pending work that has lost authorization before append. Do not backfill it on re-enable.
+
+## 19.5 Session command history (PH003)
+
+History consists of complete command lines voluntarily reported by an enabled, Session-bound shell integration after editing and submission. The Server MUST accept reports only through a dedicated local interface bound to the Session. Integrations MUST omit private or history-suppressed lines and any line containing input collected while echo was off or its state uncertain. When the integration cannot establish eligibility for the whole line, it MUST omit the line. A shell without a qualifying integration produces no history. Neither PTY bytes, prompt markers such as OSC 133, nor process output may create entries.
+
+The Server MUST validate and bound each report before storage. An entry contains a positive, strictly increasing Session-local ID and the reported UTF-8 command text (1–4096 bytes). Drop invalid or oversized reports whole. Preserve multiline text as one entry. History describes what the shell reported and carries no assertion of execution, success or authorship by a particular Attachment. Visible command arguments may contain secrets. History works independently of transcript capture and MUST NOT be used to reconstruct suppressed input.
+
+Entries survive detach and Connection loss subject to retention. The Server MUST stop serving and discard the Session's history when it removes the Session under §15. It MUST NOT reassign entry IDs within the Session, including after retention or capture gaps.
+
+The reporting interface MUST derive the owner and Session from its Server-established binding. An Account name, Session ID, environment variable or OSC sequence supplied by the reporter cannot establish that binding. Unrelated processes MUST NOT acquire the reporting handle through ordinary child inheritance. Reject late reports after removal and bound report sizes before buffering, concurrent producers and total queued bytes per Account and Server. If the backend cannot enforce the binding or the integration cannot establish input eligibility, leave collection unavailable. A compromised reporting shell can fabricate its own entries. Its reports confer no authority and MUST NOT enter the event log as proof of execution.
+
+## 19.6 Reading Session history (PH003)
+
+Capability 5 enables the read operation used by `stpt history`. Offer and selection are the unsigned integer 1. The Server ignores unsupported offers. An invalid selection is PROTOCOL_VIOLATION. Negotiation grants no access and never starts capture. Only an authenticated Client on a Connection with capability 5 selected may issue SESSION_HISTORY on the control Channel under §8.4. No Attachment is required.
+
+```cddl
+session-history = [0x4030, {
+  0 => request-id,
+  1 => session-id,
+  ? 2 => uint,                 ; after entry ID, default 0
+  * int => any
+}]
+history-result = [29, {        ; successful REQUEST_RESULT
+  0 => request-id, 1 => 0,
+  2 => [* [id: uint, command: tstr]],
+  3 => bool,                   ; more retained entries follow
+  * int => any
+}]
+```
+
+On every page the Server MUST verify the authenticated Account owns the Session and policy permits history reads. For a missing, foreign or read-denied Session return SESSION_NOT_FOUND with no entries. For an authorized Session with no retained entries after the cursor, return an empty array and false. A local storage read failure returns INTERNAL_ERROR with no entries.
+
+Return up to 64 retained entries with IDs greater than the cursor, in increasing order and within the peer's message limit. If more entries exist, return at least one and set key 3 to true. The Client continues after the last returned ID. Pages reflect current retention and are not a snapshot. A Client MUST reject malformed results, oversized entries, non-advancing IDs or an empty page claiming more as PROTOCOL_VIOLATION. It MUST display command text as inert data and MUST NOT execute it.
+
+The Server MUST serialize release of each page to the control stream with Session removal and read-policy revocation. Discard a prepared page if access has ended before release and return SESSION_NOT_FOUND. Bytes already released cannot be recalled. Disabling collection stops new entries; policy for reading retained entries is checked separately. After restart, no saved content or restored backup may make a removed Session queryable again.
+
+On a failed history result, keys 2 and 3 MUST be absent. On success, both are required. The Client MUST validate the entire page, including the 64-entry limit, UTF-8 byte lengths, ID ordering against the requested cursor and the success/error field rules, before displaying any entry. Unknown extension keys follow §7.3.
+
 # Security Considerations
 Collected from all sections; consolidated in Tier PJ.
 - TCP forwarding requires explicit local configuration and administrator/Account policy, checks every numeric DNS candidate, and never accepts a Server-selected Client target. Rules end with their Connection, cancellation aborts pending work and live sockets, and only the STPT segment is encrypted (§18).
@@ -1708,3 +1800,13 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-60 (2026-11-25): records program 0.5.0-0 implementation of PG001–PG004 (RG001–RG004), with Connection-scoped TCP forwarding, restricted SOCKS5 CONNECT, Account-authorized native sockets and explicit opt-in policy. No wire allocations or normative requirements changed.
 
 - draft-61 (2026-11-25): records the full RG scenario review and program 0.5.0-1 fixes for early-flow cancellation, retained Account quota identity, TIMEOUT signalling, blocked replies and foreground route monitoring. Wire allocations and normative requirements are unchanged.
+
+- draft-62 (2026-11-27): specifies Server audit events (PH001) and protection of audit records (PH004) in §19.
+
+- draft-63 (2026-11-27): specifies optional Session terminal recording and shell-reported history, including negotiated history reads (§19.4–19.6, PH002–PH003).
+
+- draft-64 (2026-11-27): Tier PH scenario review clarifies audit correlation and durable admission, protected sinks, partial terminal writes, shell report provenance and history page authorization and validation. See [review and RH acceptance scenarios](../docs/PH_REVIEW.md).
+
+- draft-65 (2026-11-27): records the RH001 metadata journal implementation and its platform storage boundaries. The wire profile is unchanged.
+- draft-66 (2026-11-28): records native PH002 output capture and the delivery-time echo restriction on input. No wire change.
+- draft-67 (2026-11-28): records the RH003 implementation of the existing PH003 history profile.
