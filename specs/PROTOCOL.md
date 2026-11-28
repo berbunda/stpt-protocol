@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-68 (2026-11-28). Changes: see Document history.
+Specification version: draft-69 (2026-11-28). Changes: see Document history.
 
 # 0	Conventions
 
@@ -458,6 +458,23 @@ The reference Server reads one UTF-8 file per Account from its administrator-con
 
 After trimming surrounding whitespace, ignore blank lines and lines starting with `#`. Each remaining line contains standard padded Base64 of the DER Ed25519 SubjectPublicKeyInfo, optionally followed by whitespace and a label. Trim the label at both ends. An absent or empty label means no label. A present label is 1–64 UTF-8 bytes and contains no control characters. Spaces and `#` within it are literal. If a key occurs more than once, the first matching entry supplies the label. A label describes a key in the Authentication Context and grants no rights. Authorization compares the key itself. File syntax adds no messages or fields to the authentication exchange.
 
+## 12.6    Per-key operation restrictions (PI002)
+
+The administrator may prefix a §12.5 entry with `allow=RIGHT[,RIGHT...]` and whitespace, or `allow=none`. Only the field before the public key is interpreted. Names are case-sensitive. Empty, unknown or repeated rights invalidate the file. A key with a prefixed entry must occur only once in the Account file. Legacy entries without a prefix keep all operations available under other policy, including the first-label rule for duplicate legacy entries.
+
+| Right | STPT operations admitted |
+|---|---|
+| `create` | Create a Session, including its initial Attachment |
+| `attach` | Attach to an existing Session, including resume, takeover and read-only attach |
+| `list` | List Sessions or request details of one Session |
+| `manage` | Explicit control requests to detach Attachments or terminate Sessions |
+| `history` | Request Session command history |
+| `files` | Open a Server file Channel, including transfers and resume |
+| `client-files` | Make this Connection's eligible Attachment available for reverse file access and mounts |
+| `forward` | Open forwarding rule and flow Channels |
+
+Rights are bound to the authenticated Account and key on one Connection. They survive migration. File edits affect subsequent authentications, including reconnects. The Server MUST check the applicable right before target lookup, disclosure or side effects. A denied control request returns CHANNEL_REJECTED with its request ID. A denied Channel is reset with CHANNEL_REJECTED. Other operations on the Connection remain usable. Grants intersect negotiated capabilities, Account policy, OS permissions and Client consent. These gates govern STPT operations only. Processes running under the same OS Account can independently access resources available to that Account.
+
 # 13	Errors, timeouts and resource limits
 
 ## 13.1	Error signalling
@@ -766,7 +783,7 @@ session-id = bstr .size 16
 
 ## 15.2	Ownership
 - A Session is owned by the Account of the Authentication Context that created it. The owner is fixed at creation and never changes.
-- Every Connection authenticated for the owner Account, with any key authorized for it, may see and attach to the Session (attach rules: §15.9). Processes of one Account can reach each other's terminals at the operating-system level anyway, so a split by key inside the protocol would not be a security boundary. Restrictions within an Account: Tier PI.
+- A Connection authenticated for the owner Account may see and attach to the Session subject to its key rights (§12.6) (attach rules: §15.9). Processes of one Account can reach each other's terminals at the operating-system level anyway, so a split by key inside the protocol would not be a security boundary.
 - The Session ID is not a secret and grants no access: access is decided by the Account only. The ID may be displayed, logged and passed into the Session (§15.4).
 - A Session of another Account is not accessible through the protocol, whatever the privileges of the Account on the Server.
 - The Server MUST handle the ID of a Session of another Account exactly as an unknown ID: SESSION_NOT_FOUND in both cases, so the existence of other Accounts' Sessions is not revealed. The Server SHOULD make the response time independent of the reason.
@@ -844,7 +861,7 @@ session-detach = [
 ```
 Authorization:
 - Only Connections authenticated for the owner Account attach (§15.2). Attach is possible to a Running or Exited Session; a Terminating, Terminated, unknown or foreign Session is answered with SESSION_NOT_FOUND.
-- Restrictions by key within an Account: Tier PI.
+- The authenticated key requires the attach right (§12.6).
 
 Attachment ID:
 - The Server assigns an Attachment ID at create and at attach and returns it in TERMINAL_ATTACHED (§14.3). It is unique within the Session and never reused in it. Attachments of a Session are listed with the Session (§15.10).
@@ -1581,7 +1598,7 @@ RECOMMENDED deadlines: 10 s from rule CHANNEL_OPEN until READY; 10 s from flow C
 Both Endpoints MUST enforce the negotiated rule/flow maxima before allocating their expensive resources, and bound simultaneous accepts, queued sockets, DNS results, connect candidates, memory and tasks both per Connection and in aggregate. The Server MUST additionally limit by Account across Connections. RECOMMENDED aggregate Server defaults: 32 rules/256 flows per Account, 256 rules/2048 flows total, 16 DNS candidates per attempt, and at most 256 KiB of queued application bytes per flow across both directions. Implementations MUST also cap pending pre-Channel TCP/SOCKS sockets (RECOMMENDED 64 per Connection and 256 total). Client aggregate limits MUST cover all its Connections. Endpoints MUST also cap buffered bytes across flows (RECOMMENDED 32 MiB per Connection, plus 8 KiB per pending SOCKS handshake); reading pauses before bounds are exceeded, counting partial frames and outstanding native I/O. Opening, half-closed, cancelling and unreaped resources continue counting until actually released. A rejected admission closes the accepted socket promptly; it never queues an unbounded retry. Simultaneous admissions and revocation require atomic reservation/invalidation, including callbacks racing teardown. Lower configured aggregate limits may cause a well-formed opening to fail with LIMIT_EXCEEDED without changing the negotiated maxima. Server-opened streams and all pending waits are included, not exempt auxiliary resources.
 
 ## 18.8 Server and Client policy (PG004)
-Forwarding MUST be disabled by default until explicitly enabled by trusted administrator policy (the operator-controlled Server configuration, including an unprivileged standalone Server). Authentication or permission to execute a terminal command alone MUST NOT enable it. Authorization is the intersection of global Server policy, Account policy and restrictions already present in the Authentication Context; key-policy provisioning remains PI002/RI003. The Server MUST enforce allowed modes, remote listener addresses/ports, ingress source restrictions when configured, permitted target addresses/ports for local and dynamic flows, and Account/global budgets. Listening and connecting MUST use no greater OS authority than authorized for the Account; a privileged Server MUST NOT make low-port binding or network-policy bypass available just because its service process can do so. If the platform cannot enforce this boundary it MUST refuse the operation.
+Forwarding MUST be disabled by default until explicitly enabled by trusted administrator policy (the operator-controlled Server configuration, including an unprivileged standalone Server). Authentication or permission to execute a terminal command alone MUST NOT enable it. Authorization is the intersection of global Server policy, Account policy and restrictions already present in the Authentication Context; per-key provisioning is specified in §12.6. The Server MUST enforce allowed modes, remote listener addresses/ports, ingress source restrictions when configured, permitted target addresses/ports for local and dynamic flows, and Account/global budgets. Listening and connecting MUST use no greater OS authority than authorized for the Account; a privileged Server MUST NOT make low-port binding or network-policy bypass available just because its service process can do so. If the platform cannot enforce this boundary it MUST refuse the operation.
 
 For local/dynamic destinations, policy is checked before DNS using the requested name/port when name rules exist, and MUST be checked against each numeric candidate/port before any connect attempt. Name authorization alone MUST NOT bypass numeric destination restrictions. Resolution MUST NOT use search suffixes. The connector MUST use the already checked numeric address directly without a second name lookup. Re-resolution on another flow requires another check; DNS rebinding, alternate A/AAAA results and IPv4-mapped addresses cannot broaden the allowed set. Disallowed candidates are never probed; if none are allowed return ACCESS_DENIED. An empty/failed DNS resolution returns NAME_NOT_FOUND. Limits/deadlines apply even to refused or attacker-controlled DNS results. Local and private addresses, including loopback, MAY be explicitly allowed for intended forwarding; they are not implicitly granted. IPv6 scope-dependent destinations are refused rather than guessed.
 
@@ -1817,3 +1834,4 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-66 (2026-11-28): records native PH002 output capture and the delivery-time echo restriction on input. No wire change.
 - draft-67 (2026-11-28): records the RH003 implementation of the existing PH003 history profile.
 - draft-68 (2026-11-28): specifies the reference Server authorized keys file and label semantics (§12.5).
+- draft-69 (2026-11-28): specifies per-key operation restrictions, authenticated Connection scope, denial behavior and compatibility with existing authorized keys files (§12.6).

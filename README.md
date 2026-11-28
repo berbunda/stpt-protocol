@@ -21,6 +21,8 @@ Program 0.5.0-1 completed the [full 41-scenario RG review](docs/RG_REVIEW.md), w
 
 Draft-64 defines Server audit, terminal recording and Session command history. The [Tier PH scenario review](docs/PH_REVIEW.md) gives acceptance criteria for RH001–RH003.
 
+Draft-69 adds per-key operation rights for keys sharing one Account (§12.6).
+
 Draft-68 specifies administrator-managed authorized key files and labels (§12.5).
 
 Draft-67 records RH003 Session command history in program 0.6.2-1, following the metadata journal and terminal recorder. Linux and Windows support opt-in shell reports and authenticated owner reads. Integrations must suppress private, echo-off and uncertain lines. Visible arguments in eligible commands can contain secrets.

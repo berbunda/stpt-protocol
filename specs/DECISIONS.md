@@ -167,7 +167,7 @@ Next experiment:
 - ✅ 2026-10-11 Framing: QUIC varint length + one CBOR message `[type, {int => any}]`; deterministic encoding, strict receiver rules; bidirectional streams only; bulk data always inside framed messages, no raw byte streams (PROTOCOL.md §7).
 - ✅ 2026-10-11 Negotiation and extensions: draft wire versions 0xFF000000 + N (current 0xFF000001); the Server selects the highest common final, else common draft version; capabilities are a map id → parameters, offered by the Client and selected by the Server; one message type space with core, capability and private ranges; unknown message types close the Connection; GREASE values reserved (PROTOCOL.md §11).
 - ✅ 2026-10-11 Server identity and first-contact trust (§6). Key rotation: ❓ §6.
-- ✅ 2026-10-11 User authentication methods (§6). ❓ Access rights within an Account (Tier PI).
+- ✅ 2026-10-11 User authentication methods (§6). ✅ Per-key operation rights (§46, PI002).
 - ✅ 2026-10-13 Session ID and ownership (§4). ✅ 2026-10-13 Lifetimes, create, detach, terminate (§4). ✅ 2026-10-13 Attach authorization, concurrent access (§4). ✅ 2026-10-13 Session list, reattach (§4).
 - ✅ 2026-10-11 Errors via QUIC CONNECTION_CLOSE / RESET_STREAM codes, no error message; no reason text before authentication; timeouts HELLO 10 s, authentication 60 s, idle 60 s with client PING every 15 s; limits announced in HELLO (message size ≥ 65535), nesting depth 16, 6 auth attempts; QUIC Retry and limits on unauthenticated Connections (PROTOCOL.md §13).
 - ❓ How a command inside the remote shell reaches the client without breaking trust boundaries.
@@ -371,4 +371,8 @@ Start with a narrow MVP verifiable on a local VM.
 
 # 45 Authorized key files and labels (PI001)
 
-- 2026-11-28: Preserve existing Ed25519 SPKI lines, including unlabeled keys and the first label for duplicate keys. Administrators install only the public line. Client generation uses the existing PEM PKCS#8 storage format. Per-key restrictions remain PI002.
+- 2026-11-28: Preserve existing Ed25519 SPKI lines, including unlabeled keys and the first label for duplicate keys. Administrators install only the public line. Client generation uses the existing PEM PKCS#8 storage format. Per-key operation rights are specified in §12.6.
+
+# 46 Per-key operation rights (PI002)
+
+- 2026-11-28: Use an optional allowlist before the public key. Bind rights to each successful authentication and intersect them with existing gates. Reject ambiguous duplicates of restricted keys. Existing unrestricted files remain valid. Keys share OS Account authority.
