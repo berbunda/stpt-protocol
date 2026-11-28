@@ -368,3 +368,7 @@ Start with a narrow MVP verifiable on a local VM.
 # 44 Session command history implementation (RH003)
 
 - ✅ 2026-11-28 Program 0.6.2-1 accepts reports from the original Session leader through a bound local endpoint. Shell callbacks require affirmative submission, history eligibility and echo evidence for the entire line. The Server retains encrypted entries in memory for the lifetime of the Session subject to retention limits. Collection and owner read permissions are independent. A read grant generation and Session ownership guard the first write of each page.
+
+# 45 Authorized key files and labels (PI001)
+
+- 2026-11-28: Preserve existing Ed25519 SPKI lines, including unlabeled keys and the first label for duplicate keys. Administrators install only the public line. Client generation uses the existing PEM PKCS#8 storage format. Per-key restrictions remain PI002.

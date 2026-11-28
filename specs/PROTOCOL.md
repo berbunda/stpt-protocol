@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-67 (2026-11-28). Changes: see Document history.
+Specification version: draft-68 (2026-11-28). Changes: see Document history.
 
 # 0	Conventions
 
@@ -451,6 +451,12 @@ auth-signed-data = [
 - Failure is uniform: AUTH_RESULT carries no reason, and the Server MUST NOT reveal whether the Account exists.
 - The Server MUST perform every check of AUTH_REQUEST (signature verification with the key from the request, Account lookup, key authorization) whichever of them fails, and decide once after all of them. The signature is verified even if the Account does not exist. The work, and so the response time, does not depend on the reason of a failure.
 - The Server limits failed attempts per Connection and closes the Connection with AUTH_FAILED when the limit is reached (§13.4).
+
+## 12.5    Administrator-managed authorized key files (PI001)
+
+The reference Server reads one UTF-8 file per Account from its administrator-controlled authorized keys directory. The Account name must be a single valid filename. The directory and regular file must be protected from modification by untrusted users. Missing, unsafe or malformed files authorize no keys.
+
+After trimming surrounding whitespace, ignore blank lines and lines starting with `#`. Each remaining line contains standard padded Base64 of the DER Ed25519 SubjectPublicKeyInfo, optionally followed by whitespace and a label. Trim the label at both ends. An absent or empty label means no label. A present label is 1–64 UTF-8 bytes and contains no control characters. Spaces and `#` within it are literal. If a key occurs more than once, the first matching entry supplies the label. A label describes a key in the Authentication Context and grants no rights. Authorization compares the key itself. File syntax adds no messages or fields to the authentication exchange.
 
 # 13	Errors, timeouts and resource limits
 
@@ -1810,3 +1816,4 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-65 (2026-11-27): records the RH001 metadata journal implementation and its platform storage boundaries. The wire profile is unchanged.
 - draft-66 (2026-11-28): records native PH002 output capture and the delivery-time echo restriction on input. No wire change.
 - draft-67 (2026-11-28): records the RH003 implementation of the existing PH003 history profile.
+- draft-68 (2026-11-28): specifies the reference Server authorized keys file and label semantics (§12.5).

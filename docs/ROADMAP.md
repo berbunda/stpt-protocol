@@ -65,7 +65,7 @@ Tier PG scenario review completed ✅ 2026-11-25 in draft-59. See [acceptance sc
 Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003 acceptance scenarios](PH_REVIEW.md).
 
 # 9	Tier PI — Authentication / Identity
-- [ ] PI001  user keys on the Server: format, labels ➕ 2026-10-13
+- [x] PI001  user keys on the Server: format, labels ➕ 2026-10-13 ✅ 2026-11-28
 - [ ] PI002  access rights within an Account ➕ 2026-10-13
 - [ ] PI003  Server key rotation ➕ 2026-10-13
 - [ ] PI004  hardware keys (FIDO2) ➕ 2026-10-13
