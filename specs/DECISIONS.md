@@ -78,7 +78,7 @@ Do not create differences for the sake of differences.
 # 6	Authentication and security
 - No custom cryptographic algorithms; only proven TLS and cryptographic implementations.
 - ✅ 2026-10-11 Server identity: Ed25519 key presented as a TLS Raw Public Key (RFC 7250), no X.509; fingerprint `SHA256:<base64>` over SPKI, always compared in full; TOFU with SSH known_hosts-like UX, keyed by address and port; first contact needs user confirmation or an out-of-band fingerprint; a changed key aborts the Connection (PROTOCOL.md §9).
-- ❓ Server key rotation (e.g. new key signed by the old one, sent after the handshake): ✅ 2026-10-13 needed, also for the move to post-quantum keys: PI003.
+- ✅ PI003: planned Ed25519 rotation uses a portable predecessor signature and a fresh TLS handshake pinned to the successor (§47).
 - ❓ Post-quantum or hybrid Server Identity keys (e.g. ML-DSA): ✅ 2026-10-13 needed: PI005.
 - ❓ CA model with X.509 certificates as an alternative to TOFU: ✅ 2026-10-13 needed with low priority (an organization's own CA for Server and short-lived user certificates, for many Servers and users): PI006.
 - ✅ 2026-10-10 User authentication happens at the STPT application layer after the TLS handshake. The client proves possession of its key by signing a value obtained from the TLS exporter of the current Connection (channel binding), so the proof cannot be reused on another Connection.
@@ -166,7 +166,7 @@ Next experiment:
 - ✅ 2026-10-10 Message encoding: CBOR (RFC 8949) with CDDL schemas (RFC 8610).
 - ✅ 2026-10-11 Framing: QUIC varint length + one CBOR message `[type, {int => any}]`; deterministic encoding, strict receiver rules; bidirectional streams only; bulk data always inside framed messages, no raw byte streams (PROTOCOL.md §7).
 - ✅ 2026-10-11 Negotiation and extensions: draft wire versions 0xFF000000 + N (current 0xFF000001); the Server selects the highest common final, else common draft version; capabilities are a map id → parameters, offered by the Client and selected by the Server; one message type space with core, capability and private ranges; unknown message types close the Connection; GREASE values reserved (PROTOCOL.md §11).
-- ✅ 2026-10-11 Server identity and first-contact trust (§6). Key rotation: ❓ §6.
+- ✅ 2026-10-11 Server identity and first-contact trust (§6). Key rotation: §47.
 - ✅ 2026-10-11 User authentication methods (§6). ✅ Per-key operation rights (§46, PI002).
 - ✅ 2026-10-13 Session ID and ownership (§4). ✅ 2026-10-13 Lifetimes, create, detach, terminate (§4). ✅ 2026-10-13 Attach authorization, concurrent access (§4). ✅ 2026-10-13 Session list, reattach (§4).
 - ✅ 2026-10-11 Errors via QUIC CONNECTION_CLOSE / RESET_STREAM codes, no error message; no reason text before authentication; timeouts HELLO 10 s, authentication 60 s, idle 60 s with client PING every 15 s; limits announced in HELLO (message size ≥ 65535), nesting depth 16, 6 auth attempts; QUIC Retry and limits on unauthenticated Connections (PROTOCOL.md §13).
@@ -376,3 +376,7 @@ Start with a narrow MVP verifiable on a local VM.
 # 46 Per-key operation rights (PI002)
 
 - 2026-11-28: Use an optional allowlist before the public key. Bind rights to each successful authentication and intersect them with existing gates. Reject ambiguous duplicates of restricted keys. Existing unrestricted files remain valid. Keys share OS Account authority.
+
+# 47 Planned Server key rotation (PI003)
+
+- 2026-11-28: Preserve explicit trust-store changes and strict TLS verification. The operator signs one successor per canonical address with the predecessor. Clients verify this public proof and possession of the successor before replacing the pin. A changed-key error alone grants no authority. Recovery after key loss or compromise uses an independent fingerprint.

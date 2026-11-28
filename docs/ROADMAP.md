@@ -67,7 +67,7 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 # 9	Tier PI — Authentication / Identity
 - [x] PI001  user keys on the Server: format, labels ➕ 2026-10-13 ✅ 2026-11-28
 - [x] PI002  access rights within an Account ➕ 2026-10-13 ✅ 2026-11-28
-- [ ] PI003  Server key rotation ➕ 2026-10-13
+- [x] PI003  Server key rotation ➕ 2026-10-13 ✅ 2026-11-28
 - [ ] PI004  hardware keys (FIDO2) ➕ 2026-10-13
 - [ ] PI005  post-quantum identity keys ➕ 2026-10-13
 - [ ] PI006  certificates and CA ➕ 2026-10-13

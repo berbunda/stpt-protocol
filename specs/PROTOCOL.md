@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-69 (2026-11-28). Changes: see Document history.
+Specification version: draft-70 (2026-11-28). Changes: see Document history.
 
 # 0	Conventions
 
@@ -263,7 +263,13 @@ request-result = [
 - First contact (no entry): the Client MUST either verify the key against a fingerprint supplied out of band (e.g. on the command line) or show the fingerprint and obtain explicit user confirmation. Without either, for example in non-interactive use, the Client MUST abort the Connection.
 - Changed key: the Client MUST abort the Connection, MUST show the stored and the presented fingerprints, and MUST NOT offer to accept the new key in the same dialog. The user replaces the entry by a separate explicit action.
 - The Client MUST NOT send any STPT message, HELLO included, before the Server key is trusted.
-- Key rotation: not yet specified (DECISIONS.md §6).
+- Planned key changes use a separate explicit action (§9.4).
+
+## 9.4    Planned Server key rotation (PI003)
+
+An operator generates a fresh Ed25519 successor and retains the current private key to authorize the transition. For each Client-facing address the operator signs the following concatenation using ordinary Ed25519: ASCII `STPT server rotation v1`, one zero byte, the UTF-8 canonical trust-store address (lowercase DNS name or canonical IP, bracketed IPv6, colon and decimal port), one zero byte, the 32-byte raw predecessor public key, then the 32-byte raw successor public key. The portable public proof is RFC 4648 standard Base64 of the raw successor followed by the 64-byte signature (96 bytes total). It may be distributed out of band over an untrusted channel. Operators MUST use a fresh successor for every rotation and MUST NOT reinstate retired keys. A proof has no expiry and authorizes one direct transition. Compromise of the predecessor requires independent trust recovery.
+
+On explicit rotation the Client MUST require an existing trust entry for the exact address, reject equal keys, reconstruct the signed bytes using that entry, and verify the old key's signature. It MUST then complete a fresh STPT QUIC/TLS handshake pinned exclusively to the successor, including proof of possession in CertificateVerify. This probe sends no HELLO, Account, credentials or application data. Only after handshake success may it atomically replace the predecessor for this address, provided the current entry still equals the verified predecessor. Any failure preserves the existing pin. A proof cannot establish first-contact trust or authorize another address, an intermediate key or a rollback. Ordinary connections and explicit fingerprint checks continue to apply §9.3. Reconnects must consult the current trust store. Existing Connections and identity-bound file state retain their original identity. No new wire message or TLS extension is required.
 
 # 10	HELLO and handshake sequence
 
@@ -1835,3 +1841,4 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-67 (2026-11-28): records the RH003 implementation of the existing PH003 history profile.
 - draft-68 (2026-11-28): specifies the reference Server authorized keys file and label semantics (§12.5).
 - draft-69 (2026-11-28): specifies per-key operation restrictions, authenticated Connection scope, denial behavior and compatibility with existing authorized keys files (§12.6).
+- draft-70 (2026-11-28): specifies the address-bound proof and live verification for planned Server identity rotation (§9.4).
