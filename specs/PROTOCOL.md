@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-70 (2026-11-28). Changes: see Document history.
+Specification version: draft-71 (2026-11-29). Changes: see Document history.
 
 # 0	Conventions
 
@@ -395,10 +395,11 @@ A Client MAY include such values in CLIENT_HELLO. A Server MUST ignore them and 
 # 12	User authentication
 
 ## 12.1	Method
-This version defines one method: public key signature with channel binding.
+Both methods bind the signature to the authenticated TLS Connection.
 | Id | Method |
 |---|---|
 | 1 | `publickey-ed25519`: Ed25519 user key (RFC 8032) |
+| 2 | `fido2-ed25519`: CTAP2 EdDSA assertion with user presence (§12.7) |
 
 - A Server MUST support method 1 and lists its methods in SERVER_HELLO (§10.2).
 - Password authentication is not part of the protocol.
@@ -418,7 +419,8 @@ auth-request = [
     0 => uint,              ; method id
     1 => tstr,              ; Account name
     2 => bstr .size 32,     ; Ed25519 public key
-    3 => bstr .size 64,     ; Ed25519 signature over auth-signed-data
+    3 => bstr .size 64,     ; Ed25519 signature (§12.3 or §12.7)
+    ? 4 => bstr .size 37,   ; required for method 2: raw authenticator data
     * int => any,
   },
 ]
@@ -480,6 +482,12 @@ The administrator may prefix a §12.5 entry with `allow=RIGHT[,RIGHT...]` and wh
 | `forward` | Open forwarding rule and flow Channels |
 
 Rights are bound to the authenticated Account and key on one Connection. They survive migration. File edits affect subsequent authentications, including reconnects. The Server MUST check the applicable right before target lookup, disclosure or side effects. A denied control request returns CHANNEL_REJECTED with its request ID. A denied Channel is reset with CHANNEL_REJECTED. Other operations on the Connection remain usable. Grants intersect negotiated capabilities, Account policy, OS permissions and Client consent. These gates govern STPT operations only. Processes running under the same OS Account can independently access resources available to that Account.
+
+## 12.7    FIDO2 credential registration and login (PI004)
+
+Registration is a local, explicit Client operation. The Client requests a fresh non-discoverable CTAP2 Ed25519 credential (COSE EdDSA, Ed25519 curve) for RP ID `stpt.invalid` with a random 32-byte client data hash and random user handle. It verifies the returned registration against that challenge and RP, retains the credential ID and public key locally, and gives the administrator the public line `fido2:BASE64-SPKI [label]`. The administrator installs it for the intended Account using §12.5 and optional §12.6 rights. The key stays on the authenticator. Installation is the trust decision: no remote enrollment or manufacturer-attestation trust policy is defined. An Account file MUST reject a raw key registered under both methods.
+
+For every login, including reattach, the Client MUST verify the Server, require method 2 in SERVER_HELLO, and request a fresh assertion with the stored credential ID, user presence and the same RP. The client data hash is SHA-256 of the deterministic §12.3 CBOR with method 2. Field 4 contains exactly the 37 raw bytes of authenticator data. The Server MUST verify the Ed25519 signature over field 4 concatenated with its independently computed 32-byte client data hash, require the SHA-256 hash of the RP ID, and accept only flags 0x01 (UP) or 0x05 (UP and UV). The final four bytes are the authenticator's signed counter; this profile makes no persistent clone-detection claim. Extensions, backup credentials and attestations in assertions are outside this profile. Authentication requires an authorized method-2 entry for that Account and key. A failure returns the uniform §12.4 result. A Client MUST NOT downgrade a hardware identity to method 1.
 
 # 13	Errors, timeouts and resource limits
 
@@ -1842,3 +1850,4 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-68 (2026-11-28): specifies the reference Server authorized keys file and label semantics (§12.5).
 - draft-69 (2026-11-28): specifies per-key operation restrictions, authenticated Connection scope, denial behavior and compatibility with existing authorized keys files (§12.6).
 - draft-70 (2026-11-28): specifies the address-bound proof and live verification for planned Server identity rotation (§9.4).
+- draft-71 (2026-11-29): specifies local FIDO2 enrollment and exporter-bound Ed25519 assertions (§12.7).

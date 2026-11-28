@@ -21,6 +21,8 @@ Program 0.5.0-1 completed the [full 41-scenario RG review](docs/RG_REVIEW.md), w
 
 Draft-64 defines Server audit, terminal recording and Session command history. The [Tier PH scenario review](docs/PH_REVIEW.md) gives acceptance criteria for RH001–RH003.
 
+Draft-71 specifies FIDO2 credential registration and user authentication with presence and TLS channel binding (§12.7).
+
 Draft-70 defines planned Server key rotation with a signed transition and live TLS verification (§9.4).
 
 Draft-69 adds per-key operation rights for keys sharing one Account (§12.6).

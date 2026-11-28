@@ -380,3 +380,7 @@ Start with a narrow MVP verifiable on a local VM.
 # 47 Planned Server key rotation (PI003)
 
 - 2026-11-28: Preserve explicit trust-store changes and strict TLS verification. The operator signs one successor per canonical address with the predecessor. Clients verify this public proof and possession of the successor before replacing the pin. A changed-key error alone grants no authority. Recovery after key loss or compromise uses an independent fingerprint.
+
+# 48 FIDO2 user credentials (PI004)
+
+- 2026-11-29: Allocate method 2 to CTAP2 Ed25519 with a signed user-presence flag. Preserve method 1 and its existing key entries. The administrator enrolls the public credential per Account. The server requires a fresh exporter-bound assertion at each authentication. Manufacturer certification and persistent counter policy are outside this profile.
