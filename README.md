@@ -21,7 +21,13 @@ Program 0.5.0-1 completed the [full 41-scenario RG review](docs/RG_REVIEW.md), w
 
 Draft-64 defines Server audit, terminal recording and Session command history. The [Tier PH scenario review](docs/PH_REVIEW.md) gives acceptance criteria for RH001–RH003.
 
-Draft-71 specifies FIDO2 credential registration and user authentication with presence and TLS channel binding (§12.7).
+Draft-74 specifies the optional Client requirement for X25519MLKEM768 on initial and reconnect handshakes (§6.2), implemented in program 0.7.5-0.
+
+Draft-73 defines organizational Server CA trust and short-lived user certificates (§9.6, §12.8). Program 0.7.6-0 implements both profiles (RI007), recorded in draft-75. Program 0.7.7-0 adds live user CA policy reload and offline certificate checks (draft-76).
+
+Draft-72 specifies optional ML-DSA-65 Server authentication (§9.5), implemented in program 0.7.4-0 (RI006).
+
+Draft-71 specifies FIDO2 credential registration and user authentication with presence and TLS channel binding (§12.7), implemented in program 0.7.3-0 (RI005).
 
 Draft-70 defines planned Server key rotation with a signed transition and live TLS verification (§9.4).
 

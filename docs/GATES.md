@@ -12,3 +12,5 @@ Restrictions affecting feature availability (RULES.md §1.4.3). Identifiers are 
 - G5  Terminal input recording (RH002). Linux PTYs and Windows ConPTY do not supply atomic evidence of echo state for each accepted write prefix. Input capture is suppressed on both backends. Independently authorized Session output remains eligible under PH002. ➕ 2026-11-28
 
 - G6  FIDO2 Client authentication requires libfido2 tools, an accessible non-discoverable CTAP2 Ed25519 credential and user presence. The Server uses its existing signature provider and requires no local token. ➕ 2026-11-29
+
+- G7  Organizational certificate authentication requires explicit CA trust and current local direct-issuer CRLs for the complete path. User certificate login also requires a unique issuer, Account and URI grant. ➕ 2026-11-29

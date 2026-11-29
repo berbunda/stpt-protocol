@@ -69,8 +69,8 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 - [x] PI002  access rights within an Account ➕ 2026-10-13 ✅ 2026-11-28
 - [x] PI003  Server key rotation ➕ 2026-10-13 ✅ 2026-11-28
 - [x] PI004  hardware keys (FIDO2) ➕ 2026-10-13 ✅ 2026-11-29
-- [ ] PI005  post-quantum identity keys ➕ 2026-10-13
-- [ ] PI006  certificates and CA ➕ 2026-10-13
+- [x] PI005  post-quantum identity keys ➕ 2026-10-13 ✅ 2026-11-29
+- [x] PI006  certificates and CA ➕ 2026-10-13 ✅ 2026-11-29
 
 # 10	Tier PJ — Security Considerations
 - [ ] PJ001  threat model ➕ 2026-10-13
@@ -89,3 +89,5 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 # 12	Backlog — on request
 Items taken up only when users ask for them.
 - [ ] PG005  UDP forwarding ➕ 2026-10-13
+- [ ] PI007  evaluate SLH-DSA for Server Identity signatures and specify an optional TLS profile ➕ 2026-11-29
+- [ ] PB010  evaluate HQC-KEM for hybrid TLS key exchange and specify group negotiation and downgrade policy ➕ 2026-11-29

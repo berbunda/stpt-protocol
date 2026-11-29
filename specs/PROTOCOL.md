@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-71 (2026-11-29). Changes: see Document history.
+Specification version: draft-76 (2026-11-29). Changes: see Document history.
 
 # 0	Conventions
 
@@ -120,7 +120,8 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 ## 6.2	TLS 1.3
 - Cipher suites: Endpoints MUST support TLS_AES_128_GCM_SHA256 and TLS_CHACHA20_POLY1305_SHA256 and SHOULD support TLS_AES_256_GCM_SHA384. Other cipher suites MUST NOT be negotiated.
 - Key exchange: Endpoints MUST support X25519 and SHOULD support the hybrid group X25519MLKEM768. If both Endpoints support X25519MLKEM768, it MUST be selected. Other groups MUST NOT be negotiated.
-  - A Client that supports X25519MLKEM768 MUST list it before X25519 in `supported_groups` and SHOULD send a key share for it.
+  - A Client that supports X25519MLKEM768 MUST list it before X25519 when offering both in `supported_groups` and SHOULD send a key share for it.
+  - Local Client policy MAY require X25519MLKEM768. When required, the Client MUST offer only that group on the initial handshake and on every subsequent attempt, including automatic Session reattach. Lack of a common group MUST end the handshake without retrying with a weaker policy. This policy is independent of the Server signature scheme.
   - A Server MUST NOT select X25519 if the Client offers X25519MLKEM768. If the Client lists X25519 first, the Server selects X25519MLKEM768 (with HelloRetryRequest if needed) or aborts the handshake.
 - Server authentication: the Server MUST authenticate in the TLS handshake with the key of its Server Identity. The Client MUST abort the handshake if verification fails. Credential form and verification: §9.
 - Client certificates are not used: the Server MUST NOT request one, and the Client MUST NOT send one. User authentication takes place after the handshake and is bound to the Connection by the TLS exporter (§12).
@@ -248,8 +249,8 @@ request-result = [
 # 9	Server Identity and first-contact trust
 
 ## 9.1	Server Identity key
-- A Server Identity is a long-term signature key pair. Endpoints MUST support Ed25519 (RFC 8032; TLS signature scheme `ed25519`). Other algorithms: later specification versions.
-- The Server presents its public key in the TLS handshake as a Raw Public Key (RFC 7250): the Client MUST offer only `RawPublicKey` in `server_certificate_type`, and the Server MUST select it. X.509 certificates are not used in this version.
+- A Server Identity is a long-term signature key pair. Endpoints MUST support Ed25519 (RFC 8032; TLS signature scheme `ed25519`) and MAY support ML-DSA-65 (§9.5).
+- In the default raw-key trust profile the Server presents its public key in the TLS handshake as a Raw Public Key (RFC 7250): the Client MUST offer only `RawPublicKey` in `server_certificate_type`, and the Server MUST select it. An address explicitly configured for organizational CA trust uses §9.6 instead.
 - The TLS handshake signature proves that the Server holds the private key of the presented public key.
 
 ## 9.2	Fingerprint
@@ -270,6 +271,24 @@ request-result = [
 An operator generates a fresh Ed25519 successor and retains the current private key to authorize the transition. For each Client-facing address the operator signs the following concatenation using ordinary Ed25519: ASCII `STPT server rotation v1`, one zero byte, the UTF-8 canonical trust-store address (lowercase DNS name or canonical IP, bracketed IPv6, colon and decimal port), one zero byte, the 32-byte raw predecessor public key, then the 32-byte raw successor public key. The portable public proof is RFC 4648 standard Base64 of the raw successor followed by the 64-byte signature (96 bytes total). It may be distributed out of band over an untrusted channel. Operators MUST use a fresh successor for every rotation and MUST NOT reinstate retired keys. A proof has no expiry and authorizes one direct transition. Compromise of the predecessor requires independent trust recovery.
 
 On explicit rotation the Client MUST require an existing trust entry for the exact address, reject equal keys, reconstruct the signed bytes using that entry, and verify the old key's signature. It MUST then complete a fresh STPT QUIC/TLS handshake pinned exclusively to the successor, including proof of possession in CertificateVerify. This probe sends no HELLO, Account, credentials or application data. Only after handshake success may it atomically replace the predecessor for this address, provided the current entry still equals the verified predecessor. Any failure preserves the existing pin. A proof cannot establish first-contact trust or authorize another address, an intermediate key or a rollback. Ordinary connections and explicit fingerprint checks continue to apply §9.3. Reconnects must consult the current trust store. Existing Connections and identity-bound file state retain their original identity. No new wire message or TLS extension is required.
+
+## 9.5    Post-quantum Server Identity (PI005)
+
+A Server configured with an ML-DSA-65 identity MUST present its RFC 7250 Raw Public Key and use TLS 1.3 SignatureScheme `mldsa65` (0x0905) for CertificateVerify. The Client MUST offer that scheme in `signature_algorithms` and verify CertificateVerify using the presented key and the TLS 1.3 server transcript rules. Use pure ML-DSA-65 with the empty ML-DSA context. The TLS CertificateVerify input includes the TLS server context string. Implementations MUST use a TLS provider supporting this scheme. [TLS SignatureScheme registry](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-signaturescheme) · [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)
+
+Encode the public key as DER SubjectPublicKeyInfo with OID 2.16.840.1.101.3.4.3.18, absent parameters and a BIT STRING containing the 1952 public-key octets with zero unused bits. CertificateVerify carries the 3309 signature octets directly. Reject malformed encodings, key/scheme mismatches and invalid signatures before HELLO. Compute the §9.2 fingerprint over the complete DER SubjectPublicKeyInfo. [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)
+
+For an address pinned to ML-DSA-65, or when local policy requires post-quantum Server authentication, the Client MUST offer only `mldsa65` for the Server signature and MUST abort if it cannot verify that scheme. This applies to first contact under that policy and to every reconnect. A failed handshake MUST NOT trigger a retry with a weaker policy. Apply §9.3 to the full presented key on every successful handshake. For a key change involving ML-DSA-65, the operator MUST obtain the new fingerprint through an independent trusted channel and explicitly provision the new pin. The §9.4 proof format authorizes only Ed25519-to-Ed25519 transitions.
+
+This profile authenticates the Server. Key exchange follows §6.2 and Account authentication follows §12.
+
+## 9.6    Organizational Server CA (PI006)
+
+An administrator MAY configure a Client address (host and port) for X.509 Server authentication with a specific organizational trust anchor. The Client MUST offer only X.509 for the Server credential (the TLS default when server_certificate_type is absent) and MUST validate the chain against the configured anchor, the current time and the original destination name before HELLO. Use RFC 5280 path validation and RFC 9525 DNS-ID or IP-ID matching. Require a non-CA Ed25519 leaf with digitalSignature key usage and serverAuth extended key usage and require Ed25519 CertificateVerify. The reference name comes from local configuration or the user's destination, including on reconnect. DNS resolution and QUIC migration cannot change it. [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280) · [RFC 9525](https://www.rfc-editor.org/rfc/rfc9525)
+
+The administrator provisions the anchor and revocation policy independently of the peer. Implementations MUST support Ed25519 issuer signatures and locally supplied complete, direct issuer CRLs (RFC 5280). For each non-anchor certificate verify the applicable CRL's issuer, scope and signature, require thisUpdate ≤ current time < nextUpdate, and reject a listed serial. Missing, stale or unverifiable revocation status fails validation. Bound certificate processing to a leaf plus at most three intermediates and 48 KiB total DER. The trust anchor is provisioned locally. Reject invalid chains, unknown critical extensions and inappropriate key usages. Do not fetch trust anchors, intermediates or revocation data from peer-supplied URLs during authentication.
+
+Selecting CA trust for a previously pinned address requires an explicit local trust change. A connection failure MUST NOT switch trust modes, consult public system roots, prompt for TOFU or alter a raw-key pin. A policy requiring §9.5 cannot be satisfied by this Ed25519 CA profile. Leaf renewal with the same SPKI preserves the Server Identity; a different SPKI is a new Identity for identity-bound state, including file resume. CA enrollment and §9.4 rotation proofs are separate operator actions.
 
 # 10	HELLO and handshake sequence
 
@@ -395,11 +414,12 @@ A Client MAY include such values in CLIENT_HELLO. A Server MUST ignore them and 
 # 12	User authentication
 
 ## 12.1	Method
-Both methods bind the signature to the authenticated TLS Connection.
+All methods bind the signature to the authenticated TLS Connection.
 | Id | Method |
 |---|---|
 | 1 | `publickey-ed25519`: Ed25519 user key (RFC 8032) |
 | 2 | `fido2-ed25519`: CTAP2 EdDSA assertion with user presence (§12.7) |
+| 3 | `x509-ed25519`: short-lived organizational user certificate (§12.8) |
 
 - A Server MUST support method 1 and lists its methods in SERVER_HELLO (§10.2).
 - Password authentication is not part of the protocol.
@@ -419,8 +439,9 @@ auth-request = [
     0 => uint,              ; method id
     1 => tstr,              ; Account name
     2 => bstr .size 32,     ; Ed25519 public key
-    3 => bstr .size 64,     ; Ed25519 signature (§12.3 or §12.7)
-    ? 4 => bstr .size 37,   ; required for method 2: raw authenticator data
+    3 => bstr .size 64,     ; Ed25519 signature (§12.3, §12.7 or §12.8)
+    ? 4 => bstr .size 37,   ; method 2 only: required raw authenticator data
+    ? 5 => [1*4 bstr],      ; method 3 only: required DER chain, leaf first (§12.8)
     * int => any,
   },
 ]
@@ -445,6 +466,7 @@ auth-signed-data = [
   uint,                         ; method id
   tstr,                         ; Account name
   bstr .size 32,                ; Ed25519 public key
+  ? bstr .size 32,              ; method 3 only: required SHA-256 of DER leaf
 ]
 ```
 - The exporter value is the TLS exporter of the Connection (RFC 8446 §7.5) with label `EXPORTER-STPT-user-auth`, empty context and length 32.
@@ -488,6 +510,14 @@ Rights are bound to the authenticated Account and key on one Connection. They su
 Registration is a local, explicit Client operation. The Client requests a fresh non-discoverable CTAP2 Ed25519 credential (COSE EdDSA, Ed25519 curve) for RP ID `stpt.invalid` with a random 32-byte client data hash and random user handle. It verifies the returned registration against that challenge and RP, retains the credential ID and public key locally, and gives the administrator the public line `fido2:BASE64-SPKI [label]`. The administrator installs it for the intended Account using §12.5 and optional §12.6 rights. The key stays on the authenticator. Installation is the trust decision: no remote enrollment or manufacturer-attestation trust policy is defined. An Account file MUST reject a raw key registered under both methods.
 
 For every login, including reattach, the Client MUST verify the Server, require method 2 in SERVER_HELLO, and request a fresh assertion with the stored credential ID, user presence and the same RP. The client data hash is SHA-256 of the deterministic §12.3 CBOR with method 2. Field 4 contains exactly the 37 raw bytes of authenticator data. The Server MUST verify the Ed25519 signature over field 4 concatenated with its independently computed 32-byte client data hash, require the SHA-256 hash of the RP ID, and accept only flags 0x01 (UP) or 0x05 (UP and UV). The final four bytes are the authenticator's signed counter; this profile makes no persistent clone-detection claim. Extensions, backup credentials and attestations in assertions are outside this profile. Authentication requires an authorized method-2 entry for that Account and key. A failure returns the uniform §12.4 result. A Client MUST NOT downgrade a hardware identity to method 1.
+
+## 12.8    Short-lived user certificates (PI006)
+
+Method 3 is optional and independent of the Server credential mode. A Server advertises it only when configured for organizational user CA trust. The Client MUST require the method in SERVER_HELLO and MUST NOT retry a certificate identity using another method automatically. TLS client certificates remain disabled. Field 5 contains the leaf followed by its intermediates in issuer order, at most four certificates and 48 KiB total DER. Omit the trust anchor and field 4. Reject missing, oversized, duplicate or extraneous certificates. Certificate bytes are private authentication data and MUST NOT be logged.
+
+For each permitted Account, an administrator configures a user CA anchor, an exact subjectAltName URI for the principal, and the allowed §12.6 rights. Scope each mapping to its anchor and Account. Require exactly one URI SAN in the leaf and compare its IA5String octets to the mapping with no normalization or wildcard matching. Reject absent or ambiguous mappings. Server CA trust alone grants no user authority. Validate the chain and revocation as in §9.6, using the user anchor and clientAuth extended key usage instead of serverAuth. Require a non-CA Ed25519 leaf with digitalSignature, a positive validity interval of at most 24 hours, and the same raw public key as field 2.
+
+For method 3 append one byte string to the §12.3 signed array: SHA-256 of the exact DER leaf in field 5. Sign the deterministic CBOR of this six-element array with the leaf's Ed25519 key. The Server reconstructs the array, including its own exporter, the requested Account and method 3, and verifies field 3. A valid chain alone cannot authenticate. Apply §12.4's uniform failure and attempt limits. On success bind the leaf SPKI fingerprint and the mapped rights to the Connection and intersect with Account policy. Administrators authorizing multiple login methods must independently constrain each grant. Reconnect requires a fresh certificate validation and signature. Expiry bounds new logins; operators requiring immediate termination of existing access must also revoke the live Connection.
 
 # 13	Errors, timeouts and resource limits
 
@@ -1734,7 +1764,7 @@ Collected from all sections; consolidated in Tier PJ.
 - Before authentication the peer cannot open any stream but the control stream; QUIC stream limits enforce this (§8.2).
 - TOFU leaves first contact open to an active attacker unless the fingerprint is verified out of band (§9.3).
 - Users tend to compare fingerprint prefixes; full comparison is required (§9.2).
-- Ed25519 is not secure against a quantum attacker; post-quantum Server Identity keys are an open question (DECISIONS.md §6).
+- Ed25519 is vulnerable to a cryptographically relevant quantum computer. Deployments requiring post-quantum Server authentication use the ML-DSA-65 policy in §9.5. First-contact trust still depends on §9.3.
 - The Server stays silent until CLIENT_HELLO, and the Client sends nothing before the Server key is trusted (§9.3, §10.1).
 - No implementation name or version is sent, so a scanner cannot select targets by software version (§10.3).
 - Messages of unknown types close the Connection; new behaviour is possible only through negotiated capabilities (§11.4).
@@ -1851,3 +1881,8 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-69 (2026-11-28): specifies per-key operation restrictions, authenticated Connection scope, denial behavior and compatibility with existing authorized keys files (§12.6).
 - draft-70 (2026-11-28): specifies the address-bound proof and live verification for planned Server identity rotation (§9.4).
 - draft-71 (2026-11-29): specifies local FIDO2 enrollment and exporter-bound Ed25519 assertions (§12.7).
+- draft-72 (2026-11-29): specifies optional ML-DSA-65 Server Identity keys, pinning and migration (§9.5).
+- draft-73 (2026-11-29): defines organizational Server CA trust and short-lived user certificates (§9.6, §12.8). Program 0.7.4-0 implements the raw-key ML-DSA-65 profile (§9.5).
+- draft-74 (2026-11-29): optional required X25519MLKEM768 policy applies to all Client handshakes including reconnect (§6.2), implemented in program 0.7.5-0.
+- draft-75 (2026-11-29): records implementation of organizational Server trust and short-lived user certificates in program 0.7.6-0 (§9.6, §12.8).
+- draft-76 (2026-11-29): program 0.7.7-0 reloads user CA revocation data and access grants for new authentications and supports offline certificate checks. The wire format is unchanged.
