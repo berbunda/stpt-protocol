@@ -394,3 +394,8 @@ Start with a narrow MVP verifiable on a local VM.
 
 - 2026-11-29: Bind Server CA trust to an explicitly configured address and anchor. An Ed25519 leaf authenticates its DNS name or IP address. Keep Account selection after TLS. Method 3 binds the leaf certificate to the exporter and an administrator-managed Account, issuer, principal and rights mapping. Limit user leaf lifetime to 24 hours. Program 0.7.6-0 implements RI007 with explicit per-address trust bundles and issuer-scoped Account/URI grant mappings.
 - 2026-11-29: Program 0.7.7-0 applies updated user CA bundles and grants together at authentication, including reconnects. Established Connections retain their granted rights. Offline checks use the same trust and grant rules.
+
+# 51 Threat model and Server privilege separation (PJ001)
+
+- 2026-11-29: Adopt the [draft threat model](PROTOCOL.md#threat-model-pj001-draft) as the basis for RJ001. The Client owns local consent, the Server binds authenticated Account rights to operations, and the OS enforces Account authority. Evaluate compromise of the network-facing component separately from compromise of the host.
+- Open for RJ001: assign login verification, key custody, privileged operations and cleanup to concrete components. Document the evidence each component can trust and the isolation achievable on Unix and Windows.

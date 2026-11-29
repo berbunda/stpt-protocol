@@ -73,7 +73,7 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 - [x] PI006  certificates and CA ➕ 2026-10-13 ✅ 2026-11-29
 
 # 10	Tier PJ — Security Considerations
-- [ ] PJ001  threat model ➕ 2026-10-13
+- [x] PJ001  threat model ➕ 2026-10-13 ✅ 2026-11-29 ([draft and RJ001 review criteria](../specs/PROTOCOL.md#threat-model-pj001-draft))
 - [ ] PJ002  consolidated security considerations ➕ 2026-10-13
 - [ ] PJ003  Client protection against hostile escape sequences ➕ 2026-10-13
 - [ ] PJ004  denial of service analysis ➕ 2026-10-13

@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-76 (2026-11-29). Changes: see Document history.
+Specification version: draft-77 (2026-11-29). Changes: see Document history.
 
 # 0	Conventions
 
@@ -1749,7 +1749,35 @@ The Server MUST serialize release of each page to the control stream with Sessio
 On a failed history result, keys 2 and 3 MUST be absent. On success, both are required. The Client MUST validate the entire page, including the 64-entry limit, UTF-8 byte lengths, ID ordering against the requested cursor and the success/error field rules, before displaying any entry. Unknown extension keys follow §7.3.
 
 # Security Considerations
-Collected from all sections; consolidated in Tier PJ.
+
+## Threat model (PJ001, draft)
+
+STPT protects the transport between two endpoints and mediates access to resources at each endpoint. The assets are the Server Identity and user credentials, authorization policy, Session processes and buffered output, files and network sockets, and audit, recording and history data. The operating system enforces identities, process isolation and access to open objects. Administrators control trust anchors, authorized keys, policy and service installation. A malicious administrator or compromised kernel on either host can observe or alter data handled there. The model also considers compromise of a network-facing Server component while its host and privileged services still enforce their boundaries.
+
+| Trust boundary | Decision and consequence |
+|---|---|
+| Network → Client and Server (§§6–13) | An observer can see addresses, timing and sizes. An active peer can interrupt service or send malformed or excessive input. The Client verifies the Server before sending an Account or authentication proof. First-use acceptance depends on the user's trust decision. The Server bounds unauthenticated work and verifies an exporter-bound proof before granting Account rights. TLS protects only the STPT segment of a forwarded TCP connection. |
+| Authenticated Client → Server (§§12, 15–19) | A valid credential can be held by a hostile Client. The Server binds the Account and credential rights to the Connection and checks the requested operation, object owner and current applicable policy. A Session ID, path or Channel number identifies an object. Possession alone grants no access. Keys for the same Account may have different STPT rights but share the Account's OS authority once code executes as that Account. |
+| Server → Client (§§14, 17–18) | An authenticated Server or a remote program can supply hostile terminal output, suggested paths and requests to connect to local services. Only the trusted local Client interface can approve a file grant for a specific Attachment. Only local forwarding configuration can select a Client-side target. Terminal output cannot express consent. Data already disclosed to the Server can be retained there. Hostile terminal escape handling remains PJ003. |
+| Server → Account process and back (§§14–19) | Shells, file workers and socket helpers operate with the Account's effective authority for the requested operation. Treat their output, paths, IPC records and returned handles as untrusted input to the service. A Session-local request needs a Server-established origin and a live authorized route. A history report is a claim by its producer. Neither can select another Account or grant access to the Client. |
+| Server → protected storage (§19) | Audit metadata, recordings and retained history have distinct collection and read policies. A Session process must not gain control of a protected writer through an inherited descriptor or handle. Mandatory audit admission precedes the protected effect. Cleanup and revocation must still work if storage fails. |
+
+**Authority over time.** Migration preserves the same authenticated Connection. After Connection loss a Session may survive, but reattach requires fresh authentication and an ownership and rights check. Forwarding rules end on Connection loss and can survive terminal detach. Client file grants and mounts end on loss of their bound Attachment, Session or Connection; reattach requires fresh consent. An upload checkpoint has its own limited lifetime and requires the Account, policy and request checks in §16. A certificate or grant update applies at the next authentication; immediate withdrawal of existing Connection rights requires ending that Connection.
+
+### Privilege separation review for RJ001
+
+In program 0.7.7-2 a Unix Server running as root can start processes with the Account's supplementary groups, GID and UID. File and socket helpers already perform Account operations after the credential transition. Linux directory mounts also have a distinct privileged FUSE and mount-namespace path (G4). On Windows the Server currently serves its canonical process Account with its current token, including elevation. A Job controls process lifetime; the token and object ACLs control access. These are the starting conditions for RJ001.
+
+| Decision for RJ001 | Acceptance case |
+|---|---|
+| Identify which component verifies the login and binds Connection, Account, rights and object ownership. A privileged broker needs independently trustworthy evidence for the requested action. A private pipe authenticates its caller but cannot establish that a compromised caller's Account assertion is true. | A request from the network-facing process before login, under another Account, or beyond a restricted credential's rights produces no privileged effect. A stale request from an ended Connection cannot act on a surviving Session. |
+| Inventory operations needing service authority, including listener setup, credential changes, mount setup/abort, protected writers and Server Identity key use. Keep general network parsing, terminal bytes, user paths and DNS under the least authority each needs. Specify who can access the signing key and what signing requests are allowed. | Compromise of an Account worker cannot yield the identity key, a privileged file open, an arbitrary signal or access to another Session's mount. File and socket operations still undergo the Account's native access checks. |
+| Define bounded, typed local IPC and explicit descriptor or handle ownership. Bind each request and reply to the live operation. Pin the intended OS object through use, restrict inheritance, and check cancellation before publishing a file or handing off a socket. | Reject a foreign handle or stale reply. Close unused handles on each error path. Broker or worker loss releases reservations and pending grants; an uncertain result never causes an automatic repeat of a side effect. Ordinary Connection loss still preserves eligible Sessions. |
+| Demonstrate isolation on each supported OS. On Unix account for supplementary groups, root-owned services and mount namespaces. On Windows document the token, elevation, handle inheritance and collector ACLs. Two processes under the same unrestricted identity may share access to protected resources. | Verify effective credentials and access denials from an actual Account process. Exercise worker death, pending mount revocation where available, and mandatory audit failure. Record any boundary the platform cannot enforce and refuse operations that require it. |
+
+RJ001 owns the choice of processes, OS principals, key custody and IPC design. Its design review should trace authentication, Session creation and reattach, an Account file operation, forwarding, and Client grant revocation through the proposed components. For each trace, identify which component can authorize the effect and what authority remains if the network-facing component is compromised.
+
+## Existing protocol safeguards and residual risks
 - TCP forwarding requires explicit local configuration and administrator/Account policy, checks every numeric DNS candidate, and never accepts a Server-selected Client target. Rules end with their Connection, cancellation aborts pending work and live sockets, and only the STPT segment is encrypted (§18).
 - Ambiguous requirements cause insecure implementations; security requirements use MUST / MUST NOT (§0.1).
 - Peer input is untrusted; protocol violations fail closed (§0.2).
@@ -1886,3 +1914,4 @@ Collected from all sections; consolidated in Tier PJ.
 - draft-74 (2026-11-29): optional required X25519MLKEM768 policy applies to all Client handshakes including reconnect (§6.2), implemented in program 0.7.5-0.
 - draft-75 (2026-11-29): records implementation of organizational Server trust and short-lived user certificates in program 0.7.6-0 (§9.6, §12.8).
 - draft-76 (2026-11-29): program 0.7.7-0 reloads user CA revocation data and access grants for new authentications and supports offline certificate checks. The wire format is unchanged.
+- draft-77 (2026-11-29): adds the PJ001 draft threat model and privilege separation review criteria for RJ001. Wire behavior is unchanged.
