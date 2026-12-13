@@ -17,6 +17,15 @@ An item is completed when its part of specs\PROTOCOL.md is written and its quest
 - [x] PB007  version and capability negotiation, extension rules ✅ 2026-10-11
 - [x] PB008  user authentication with channel binding ✅ 2026-10-11
 - [x] PB009  errors, timeouts, resource limits ✅ 2026-10-11
+- [x] PB011  require hybrid key exchange for every Connection ➕ 2026-12-12 ✅ 2026-12-12
+- [x] PB012  require silent UDP rejection of classical-only peers ➕ 2026-12-12 ✅ 2026-12-12
+- [x] PB013  define hybrid profile selection, traffic suites and downgrade protection (§6.7) ➕ 2026-12-12 ✅ 2026-12-12
+- [ ] PB014  evaluate additional hybrid KEMs and TLS size limits, including NTS-KEM successors ➕ 2026-12-12
+- [ ] PB015  evaluate FrodoKEM hybrids against QUIC flight limits and silent admission ➕ 2026-12-12
+- [ ] PB016  assess Classic McEliece (NTS-KEM lineage) against TLS key share limits ➕ 2026-12-12
+- [ ] PB017  assess BIKE hybrid key exchange, decoding failures and timing resistance ➕ 2026-12-12
+- [ ] PB018  compare NTRU KEM parameter sets and hybrid TLS interoperability ➕ 2026-12-12
+- [ ] PB019  evaluate adding HQC alongside ML-KEM in hybrid TLS key exchange to diversify cryptographic assumptions (PB010) ➕ 2026-12-13
 
 # 3	Tier PC — Terminal Channel
 - [x] PC001  terminal stream ✅ 2026-10-13
@@ -71,20 +80,30 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 - [x] PI004  hardware keys (FIDO2) ➕ 2026-10-13 ✅ 2026-11-29
 - [x] PI005  post-quantum identity keys ➕ 2026-10-13 ✅ 2026-11-29
 - [x] PI006  certificates and CA ➕ 2026-10-13 ✅ 2026-11-29
+- [x] PI008  specify ML-DSA-65 and ML-DSA-87 Server identities, pin migration and rotation ➕ 2026-12-12 ✅ 2026-12-12
+- [x] PI009  specify ML-DSA user authentication, authorization and credential migration ➕ 2026-12-12 ✅ 2026-12-12
+- [ ] PI010  evaluate alternative signature families for Server and user authentication ➕ 2026-12-12
+- [ ] PI011  evaluate FAEST signature sizes and authentication latency ➕ 2026-12-12
+- [ ] PI012  evaluate MAYO public key sizes, security margins and credential encoding ➕ 2026-12-12
+- [ ] PI013  evaluate SQIsign signing latency and verification cost under load ➕ 2026-12-12
+- [ ] PI014  assess FN-DSA (Falcon) signature encoding, side-channel resistance and TLS support ➕ 2026-12-12
+- [ ] PI015  evaluate dual signatures for the enhanced profile requiring both ML-DSA-87 and SLH-DSA to verify (PI007) ➕ 2026-12-13
 
 # 10	Tier PJ — Security Considerations
 - [x] PJ001  threat model ➕ 2026-10-13 ✅ 2026-11-29 ([draft and RJ001 review criteria](../specs/PROTOCOL.md#threat-model-pj001-draft))
-- [ ] PJ002  consolidated security considerations ➕ 2026-10-13
-- [ ] PJ003  Client protection against hostile escape sequences ➕ 2026-10-13
-- [ ] PJ004  denial of service analysis ➕ 2026-10-13
-- [ ] PJ005  metadata leaks: keystroke timing ➕ 2026-10-13
+- [x] PJ002  [consolidated security considerations](../specs/PROTOCOL.md#existing-protocol-safeguards-and-residual-risks) ➕ 2026-10-13 ✅ 2026-12-08
+- [x] PJ003  Client protection against hostile escape sequences ➕ 2026-10-13 ✅ 2026-12-08
+  - [Client rendering profile and RJ003 acceptance checks](../specs/PROTOCOL.md#client-terminal-protection-pj003-draft), including parser recovery, terminal restoration and attach-time modes.
+- [x] PJ004  [denial of service analysis](../specs/PROTOCOL.md#denial-of-service-pj004-draft) ➕ 2026-10-13 ✅ 2026-12-12
+- [x] PJ005  metadata leaks: [keystroke timing](../specs/PROTOCOL.md#keystroke-timing-pj005-draft) ➕ 2026-10-13 ✅ 2026-12-12
 
 # 11	Tier PK — Interoperability / Test Vectors
 - [ ] PK001  complete CDDL schema ➕ 2026-10-13
-- [ ] PK002  test vectors ➕ 2026-10-13
-- [ ] PK003  conformance scenarios ➕ 2026-10-13
-- [ ] PK004  criteria for version 1.0, first final wire version ➕ 2026-10-13
+- [x] PK002  test vectors ➕ 2026-10-13 ✅ 2026-12-13
+- [x] PK003  conformance scenarios ➕ 2026-10-13 ✅ 2026-12-13
+- [x] PK004  [criteria for version 1.0, first final wire version](RELEASE_CRITERIA.md) ➕ 2026-10-13 ✅ 2026-12-13
 - [ ] PK005  IANA registration: ALPN, port ➕ 2026-10-13
+- [x] PK006  evaluate [Open Quantum Safe liboqs](https://openquantumsafe.org/liboqs/) for KEM and signature prototypes, test vectors and cross-implementation checks (PB014, PI010) ➕ 2026-12-12 ✅ 2026-12-13
 
 # 12	Backlog — on request
 Items taken up only when users ask for them.

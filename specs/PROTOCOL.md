@@ -1,7 +1,7 @@
 # STPT Protocol Specification
 
 Status: draft.
-Specification version: draft-77 (2026-11-29). Changes: see Document history.
+Specification version: draft-102 (2026-12-13). Changes: see Document history.
 
 # 0	Conventions
 
@@ -108,6 +108,8 @@ The Server holds the authoritative Session state.
 - A version with a known weakness is declared deprecated; an Endpoint MUST NOT offer or accept a deprecated version.
 - Each change of the specification increments the specification version and is recorded in Document history.
 
+The [PK004 release criteria](../docs/RELEASE_CRITERIA.md) separate final wire publication from the STPT 1.0 program release. The proposed first final value `0x00000001` is inactive in this draft. See §11.1 for the current wire version.
+
 # 6	Transport profile
 Each Connection is one QUIC connection secured by TLS 1.3.
 
@@ -118,11 +120,9 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 - Idle timeout and resource limits: §13.
 
 ## 6.2	TLS 1.3
-- Cipher suites: Endpoints MUST support TLS_AES_128_GCM_SHA256 and TLS_CHACHA20_POLY1305_SHA256 and SHOULD support TLS_AES_256_GCM_SHA384. Other cipher suites MUST NOT be negotiated.
-- Key exchange: Endpoints MUST support X25519 and SHOULD support the hybrid group X25519MLKEM768. If both Endpoints support X25519MLKEM768, it MUST be selected. Other groups MUST NOT be negotiated.
-  - A Client that supports X25519MLKEM768 MUST list it before X25519 when offering both in `supported_groups` and SHOULD send a key share for it.
-  - Local Client policy MAY require X25519MLKEM768. When required, the Client MUST offer only that group on the initial handshake and on every subsequent attempt, including automatic Session reattach. Lack of a common group MUST end the handshake without retrying with a weaker policy. This policy is independent of the Server signature scheme.
-  - A Server MUST NOT select X25519 if the Client offers X25519MLKEM768. If the Client lists X25519 first, the Server selects X25519MLKEM768 (with HelloRetryRequest if needed) or aborts the handshake.
+- Both Endpoints MUST support TLS_AES_256_GCM_SHA384 and TLS_CHACHA20_POLY1305_SHA256. No other traffic suite may be offered or negotiated. See §6.7 for QUIC Initial protection.
+- Before TLS each Endpoint selects one transport profile (§6.7). The Client MUST offer only its group's identifier and send its key share in the first ClientHello. The Server MUST select only its configured group.
+- Until a complete ClientHello with a usable share for that group has been accepted, the Server MUST send no UDP datagram for the attempt, including ACK, Retry, HelloRetryRequest and CONNECTION_CLOSE. This applies to mismatched hybrid groups, classical-only offers, partial and retransmitted Initials.
 - Server authentication: the Server MUST authenticate in the TLS handshake with the key of its Server Identity. The Client MUST abort the handshake if verification fails. Credential form and verification: §9.
 - Client certificates are not used: the Server MUST NOT request one, and the Client MUST NOT send one. User authentication takes place after the handshake and is bound to the Connection by the TLS exporter (§12).
 - Session resumption MAY be used, only with the `psk_dhe_ke` mode. Resumption MUST NOT restore an Authentication Context: user authentication is performed on every Connection.
@@ -145,6 +145,25 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 - The default Server port is UDP 843. A Server MAY listen on another port; a Client MUST allow the port to be specified.
 - The port is in the system range: on Unix-like systems an unprivileged user cannot bind it, so a local user cannot impersonate the Server on its default port. Windows has no such restriction.
 - The port is not registered with IANA. If registration yields a different number, the default changes in a later specification version.
+
+## 6.7  Transport and Server signature profiles (PB013, PI008)
+
+Baseline is the default. Enhanced requires explicit local configuration. Each profile fixes the hybrid group, traffic suites and Server CertificateVerify scheme. The user signature row is a migration target (PI009). Section 12 governs current user authentication.
+
+| Property | Baseline | Enhanced |
+|---|---|---|
+| Hybrid TLS group | X25519MLKEM768 | SecP384r1MLKEM1024 |
+| Negotiated traffic suites | TLS_AES_256_GCM_SHA384 or TLS_CHACHA20_POLY1305_SHA256 | Same |
+| Server CertificateVerify | ML-DSA-65 only | ML-DSA-87 only |
+| User authentication | ML-DSA family only | ML-DSA family only |
+| Reserve KEM research | ML-KEM-768 and ML-KEM-1024 in hybrid groups, NTS-KEM lineage and additional candidates | HQC in a hybrid group |
+| Reserve signature research | Additional families under evaluation | SLH-DSA |
+
+The profile is a local requirement known before TLS. A Client MUST retain it on first contact, successor verification and every reconnect. A Server MUST preserve §6.2 UDP silence until it accepts a complete ClientHello with a permitted hybrid offer. An unknown local profile MUST fail configuration. No mismatch, timeout or retry may change the selected profile. TLS transcript verification binds the negotiated group and suite. No STPT message may override them. Reserve algorithms require a separately specified and explicitly provisioned profile before use. Pure KEM groups are excluded. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html)
+
+QUIC v1 Initial protection still uses AES-128-GCM under [RFC 9001 §5](https://www.rfc-editor.org/rfc/rfc9001.html#section-5). The negotiated traffic suite restriction applies to Handshake and 1-RTT protection. Early data remains disabled.
+
+Server authentication and rotation MUST reject Ed25519 proofs. A changed Server key requires §9.4 rotation or independently verified enrollment. A new user key requires explicit authorization for each Account. Preserve existing pins and grants until an administrator migrates them. No key change implicitly transfers Session ownership.
 
 # 7	Message encoding and framing
 
@@ -249,7 +268,7 @@ request-result = [
 # 9	Server Identity and first-contact trust
 
 ## 9.1	Server Identity key
-- A Server Identity is a long-term signature key pair. Endpoints MUST support Ed25519 (RFC 8032; TLS signature scheme `ed25519`) and MAY support ML-DSA-65 (§9.5).
+- A Server Identity is a long-term signature key pair. The profile determines the only permitted signature scheme (§9.5).
 - In the default raw-key trust profile the Server presents its public key in the TLS handshake as a Raw Public Key (RFC 7250): the Client MUST offer only `RawPublicKey` in `server_certificate_type`, and the Server MUST select it. An address explicitly configured for organizational CA trust uses §9.6 instead.
 - The TLS handshake signature proves that the Server holds the private key of the presented public key.
 
@@ -268,27 +287,28 @@ request-result = [
 
 ## 9.4    Planned Server key rotation (PI003)
 
-An operator generates a fresh Ed25519 successor and retains the current private key to authorize the transition. For each Client-facing address the operator signs the following concatenation using ordinary Ed25519: ASCII `STPT server rotation v1`, one zero byte, the UTF-8 canonical trust-store address (lowercase DNS name or canonical IP, bracketed IPv6, colon and decimal port), one zero byte, the 32-byte raw predecessor public key, then the 32-byte raw successor public key. The portable public proof is RFC 4648 standard Base64 of the raw successor followed by the 64-byte signature (96 bytes total). It may be distributed out of band over an untrusted channel. Operators MUST use a fresh successor for every rotation and MUST NOT reinstate retired keys. A proof has no expiry and authorizes one direct transition. Compromise of the predecessor requires independent trust recovery.
+Generate a fresh successor of the same ML-DSA parameter set. Sign the concatenation of ASCII `STPT server rotation v2`, a zero byte, the UTF-8 canonical trust-store address (lowercase DNS name or canonical IP, bracketed IPv6, colon and decimal port), a zero byte, the complete predecessor DER SPKI and the complete successor DER SPKI. Use pure ML-DSA with empty context. The proof is standard padded Base64 of the successor DER SPKI followed by the predecessor signature. The pinned key determines the exact lengths (§9.5). Reject any other encoding, legacy proof or change of scheme. Never reinstate retired keys. Compromise requires independent trust recovery.
 
 On explicit rotation the Client MUST require an existing trust entry for the exact address, reject equal keys, reconstruct the signed bytes using that entry, and verify the old key's signature. It MUST then complete a fresh STPT QUIC/TLS handshake pinned exclusively to the successor, including proof of possession in CertificateVerify. This probe sends no HELLO, Account, credentials or application data. Only after handshake success may it atomically replace the predecessor for this address, provided the current entry still equals the verified predecessor. Any failure preserves the existing pin. A proof cannot establish first-contact trust or authorize another address, an intermediate key or a rollback. Ordinary connections and explicit fingerprint checks continue to apply §9.3. Reconnects must consult the current trust store. Existing Connections and identity-bound file state retain their original identity. No new wire message or TLS extension is required.
 
-## 9.5    Post-quantum Server Identity (PI005)
+## 9.5    Profile-bound Server Identity (PI005, PI008)
 
-A Server configured with an ML-DSA-65 identity MUST present its RFC 7250 Raw Public Key and use TLS 1.3 SignatureScheme `mldsa65` (0x0905) for CertificateVerify. The Client MUST offer that scheme in `signature_algorithms` and verify CertificateVerify using the presented key and the TLS 1.3 server transcript rules. Use pure ML-DSA-65 with the empty ML-DSA context. The TLS CertificateVerify input includes the TLS server context string. Implementations MUST use a TLS provider supporting this scheme. [TLS SignatureScheme registry](https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-signaturescheme) · [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)
+| Profile | Only TLS signature scheme | DER SPKI bytes | Signature bytes |
+|---|---|---:|---:|
+| Baseline | `mldsa65` (0x0905) | 1974 | 3309 |
+| Enhanced | `mldsa87` (0x0906) | 2614 | 4627 |
 
-Encode the public key as DER SubjectPublicKeyInfo with OID 2.16.840.1.101.3.4.3.18, absent parameters and a BIT STRING containing the 1952 public-key octets with zero unused bits. CertificateVerify carries the 3309 signature octets directly. Reject malformed encodings, key/scheme mismatches and invalid signatures before HELLO. Compute the §9.2 fingerprint over the complete DER SubjectPublicKeyInfo. [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)
+The Client MUST offer only the selected scheme in signature_algorithms and verify the corresponding CertificateVerify on every handshake, including first contact, migration, rotation and reattach. Use pure ML-DSA with empty context over the TLS 1.3 CertificateVerify input. Require canonical [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) SPKI with absent parameters for raw keys and Server certificate leaves. A Server MUST reject a mismatched configured key before listening. It MUST send no UDP datagram until the ClientHello offers the required signature scheme and a usable matching hybrid share (§6.2). No mismatch authorizes fallback.
 
-For an address pinned to ML-DSA-65, or when local policy requires post-quantum Server authentication, the Client MUST offer only `mldsa65` for the Server signature and MUST abort if it cannot verify that scheme. This applies to first contact under that policy and to every reconnect. A failed handshake MUST NOT trigger a retry with a weaker policy. Apply §9.3 to the full presented key on every successful handshake. For a key change involving ML-DSA-65, the operator MUST obtain the new fingerprint through an independent trusted channel and explicitly provision the new pin. The §9.4 proof format authorizes only Ed25519-to-Ed25519 transitions.
-
-This profile authenticates the Server. Key exchange follows §6.2 and Account authentication follows §12.
+Migration from Ed25519 or between profiles requires an independently verified successor fingerprint and explicit local action. Verify the live successor under the target profile before atomically replacing the existing pin. Send no STPT data during this probe. Preserve the old pin on failure and never overwrite a mismatched private key. Normal handshakes remain subject to §9.3.
 
 ## 9.6    Organizational Server CA (PI006)
 
-An administrator MAY configure a Client address (host and port) for X.509 Server authentication with a specific organizational trust anchor. The Client MUST offer only X.509 for the Server credential (the TLS default when server_certificate_type is absent) and MUST validate the chain against the configured anchor, the current time and the original destination name before HELLO. Use RFC 5280 path validation and RFC 9525 DNS-ID or IP-ID matching. Require a non-CA Ed25519 leaf with digitalSignature key usage and serverAuth extended key usage and require Ed25519 CertificateVerify. The reference name comes from local configuration or the user's destination, including on reconnect. DNS resolution and QUIC migration cannot change it. [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280) · [RFC 9525](https://www.rfc-editor.org/rfc/rfc9525)
+An administrator MAY configure a Client address (host and port) for X.509 Server authentication with a specific organizational trust anchor. The Client MUST offer only X.509 for the Server credential (the TLS default when server_certificate_type is absent) and MUST validate the chain against the configured anchor, the current time and the original destination name before HELLO. Use RFC 5280 path validation and RFC 9525 DNS-ID or IP-ID matching. Require a non-CA leaf matching §9.5 with digitalSignature key usage and serverAuth extended key usage. The reference name comes from local configuration or the user's destination, including on reconnect. DNS resolution and QUIC migration cannot change it. [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280) · [RFC 9525](https://www.rfc-editor.org/rfc/rfc9525)
 
 The administrator provisions the anchor and revocation policy independently of the peer. Implementations MUST support Ed25519 issuer signatures and locally supplied complete, direct issuer CRLs (RFC 5280). For each non-anchor certificate verify the applicable CRL's issuer, scope and signature, require thisUpdate ≤ current time < nextUpdate, and reject a listed serial. Missing, stale or unverifiable revocation status fails validation. Bound certificate processing to a leaf plus at most three intermediates and 48 KiB total DER. The trust anchor is provisioned locally. Reject invalid chains, unknown critical extensions and inappropriate key usages. Do not fetch trust anchors, intermediates or revocation data from peer-supplied URLs during authentication.
 
-Selecting CA trust for a previously pinned address requires an explicit local trust change. A connection failure MUST NOT switch trust modes, consult public system roots, prompt for TOFU or alter a raw-key pin. A policy requiring §9.5 cannot be satisfied by this Ed25519 CA profile. Leaf renewal with the same SPKI preserves the Server Identity; a different SPKI is a new Identity for identity-bound state, including file resume. CA enrollment and §9.4 rotation proofs are separate operator actions.
+Selecting CA trust for a previously pinned address requires an explicit local trust change. A connection failure MUST NOT switch trust modes, consult public system roots, prompt for TOFU or alter a raw-key pin. Leaf renewal with the same SPKI preserves the Server Identity; a different SPKI is a new Identity for identity-bound state, including file resume. CA enrollment and §9.4 rotation proofs are separate operator actions.
 
 # 10	HELLO and handshake sequence
 
@@ -362,7 +382,7 @@ capabilities = { * uint => any }   ; capability id => parameters
 - A capability is in effect for the whole Connection only if the Server selected it.
 - Capability ids: 0 is reserved; 0x00000001–0xEFFFFFFF are assigned by this specification; 0xF0000000 and above are for private and experimental use.
 
-Assigned capabilities: 1 — `file-transfer` (§16.2), 2 — `client-file-access` (§17.5), 3 — `client-directory-mount` (§17.8), 4 — `tcp-forwarding` (§18.2), 5 — `session-history` (§19.6).
+Assigned capabilities: 1 — `file-transfer` (§16.2), 2 — `client-file-access` (§17.5), 3 — `client-directory-mount` (§17.8), 4 — `tcp-forwarding` (§18.2), 5 — `session-history` (§19.6), 6 — [`terminal-cover`](#keystroke-timing-pj005-draft).
 
 ## 11.3	Message types
 | Range | Use |
@@ -398,6 +418,8 @@ Capability 2 assigns 0x4010–0x4017 to the kind-3 exchange (§17.5–§17.7). C
 
 Capability 5 assigns 0x4030 to SESSION_HISTORY (§19.6).
 
+Capability 6 assigns 0x4040 to [TERMINAL_CELL](#keystroke-timing-pj005-draft).
+
 ## 11.4	Extension rules
 - A capability defines its id, parameters, messages, fields and channel kinds. An Endpoint MUST NOT send any of them unless the capability is in effect.
 - A message of an unknown type, or of a type not in effect, is a protocol violation: the receiver MUST close the Connection (§0.2).
@@ -417,11 +439,13 @@ A Client MAY include such values in CLIENT_HELLO. A Server MUST ignore them and 
 All methods bind the signature to the authenticated TLS Connection.
 | Id | Method |
 |---|---|
-| 1 | `publickey-ed25519`: Ed25519 user key (RFC 8032) |
-| 2 | `fido2-ed25519`: CTAP2 EdDSA assertion with user presence (§12.7) |
-| 3 | `x509-ed25519`: short-lived organizational user certificate (§12.8) |
+| 1–3 | Retired Ed25519 methods. Never advertise or accept. |
+| 4 | `publickey-ml-dsa` (§12.5) |
+| 5 | `x509-ml-dsa` (§12.8) |
 
-- A Server MUST support method 1 and lists its methods in SERVER_HELLO (§10.2).
+- Servers MUST advertise method 4. Clients MUST require the chosen method. Never retry with a retired method.
+- User credentials are independent of §6.7. Require pure ML-DSA with empty context ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)). Field 2 is the complete canonical RFC 9881 DER SPKI, with absent parameters. Enforce these exact (SPKI, signature) byte lengths by OID before verification. ML-DSA-44 uses (1334, 2420), ML-DSA-65 (1974, 3309), ML-DSA-87 (2614, 4627). Reject unknown or mismatched encodings and field 4.
+- Incompatible TLS profiles require §6.2 silence. User proofs arrive only after TLS and follow §12.4.
 - Password authentication is not part of the protocol.
 
 ## 12.2	Exchange
@@ -438,10 +462,9 @@ auth-request = [
   body: {
     0 => uint,              ; method id
     1 => tstr,              ; Account name
-    2 => bstr .size 32,     ; Ed25519 public key
-    3 => bstr .size 64,     ; Ed25519 signature (§12.3, §12.7 or §12.8)
-    ? 4 => bstr .size 37,   ; method 2 only: required raw authenticator data
-    ? 5 => [1*4 bstr],      ; method 3 only: required DER chain, leaf first (§12.8)
+    2 => bstr,              ; ML-DSA SPKI (§12.1)
+    3 => bstr,              ; ML-DSA signature
+    ? 5 => [1*4 bstr],      ; method 5 only: required DER chain, leaf first (§12.8)
     * int => any,
   },
 ]
@@ -465,14 +488,14 @@ auth-signed-data = [
   bstr .size 32,                ; TLS exporter value
   uint,                         ; method id
   tstr,                         ; Account name
-  bstr .size 32,                ; Ed25519 public key
-  ? bstr .size 32,              ; method 3 only: required SHA-256 of DER leaf
+  bstr,                         ; exact DER SPKI from field 2
+  ? bstr .size 32,              ; method 5 only: required SHA-256 of DER leaf
 ]
 ```
 - The exporter value is the TLS exporter of the Connection (RFC 8446 §7.5) with label `EXPORTER-STPT-user-auth`, empty context and length 32.
 - Each Endpoint computes the exporter value itself; it is never sent. The Server rebuilds `auth-signed-data` from its own exporter value and the fields of AUTH_REQUEST.
 - The exporter value is unique to the Connection and depends on its handshake, Server Identity included; a signature is therefore valid on this Connection only and cannot be relayed through another Connection.
-- The Server MUST verify the signature per RFC 8032 §5.1.7.
+- Verify the signature as specified in §12.1.
 
 ## 12.4	Server decision
 - Authentication succeeds only if the signature is valid and the public key is authorized for the named Account. How keys are authorized for Accounts is a Server matter (e.g. a per-Account list of keys).
@@ -486,7 +509,7 @@ auth-signed-data = [
 
 The reference Server reads one UTF-8 file per Account from its administrator-controlled authorized keys directory. The Account name must be a single valid filename. The directory and regular file must be protected from modification by untrusted users. Missing, unsafe or malformed files authorize no keys.
 
-After trimming surrounding whitespace, ignore blank lines and lines starting with `#`. Each remaining line contains standard padded Base64 of the DER Ed25519 SubjectPublicKeyInfo, optionally followed by whitespace and a label. Trim the label at both ends. An absent or empty label means no label. A present label is 1–64 UTF-8 bytes and contains no control characters. Spaces and `#` within it are literal. If a key occurs more than once, the first matching entry supplies the label. A label describes a key in the Authentication Context and grants no rights. Authorization compares the key itself. File syntax adds no messages or fields to the authentication exchange.
+After trimming surrounding whitespace, ignore blank lines and lines starting with `#`. Each remaining line contains standard padded Base64 of the DER ML-DSA SubjectPublicKeyInfo, optionally followed by whitespace and a label. Trim the label at both ends. An absent or empty label means no label. A present label is 1–64 UTF-8 bytes and contains no control characters. Spaces and `#` within it are literal. If a key occurs more than once, the first matching entry supplies the label. A label describes a key in the Authentication Context and grants no rights. Authorization compares the complete DER SPKI. File syntax adds no messages or fields to the authentication exchange.
 
 ## 12.6    Per-key operation restrictions (PI002)
 
@@ -505,19 +528,17 @@ The administrator may prefix a §12.5 entry with `allow=RIGHT[,RIGHT...]` and wh
 
 Rights are bound to the authenticated Account and key on one Connection. They survive migration. File edits affect subsequent authentications, including reconnects. The Server MUST check the applicable right before target lookup, disclosure or side effects. A denied control request returns CHANNEL_REJECTED with its request ID. A denied Channel is reset with CHANNEL_REJECTED. Other operations on the Connection remain usable. Grants intersect negotiated capabilities, Account policy, OS permissions and Client consent. These gates govern STPT operations only. Processes running under the same OS Account can independently access resources available to that Account.
 
-## 12.7    FIDO2 credential registration and login (PI004)
+## 12.7    Credential migration (PI009)
 
-Registration is a local, explicit Client operation. The Client requests a fresh non-discoverable CTAP2 Ed25519 credential (COSE EdDSA, Ed25519 curve) for RP ID `stpt.invalid` with a random 32-byte client data hash and random user handle. It verifies the returned registration against that challenge and RP, retains the credential ID and public key locally, and gives the administrator the public line `fido2:BASE64-SPKI [label]`. The administrator installs it for the intended Account using §12.5 and optional §12.6 rights. The key stays on the authenticator. Installation is the trust decision: no remote enrollment or manufacturer-attestation trust policy is defined. An Account file MUST reject a raw key registered under both methods.
-
-For every login, including reattach, the Client MUST verify the Server, require method 2 in SERVER_HELLO, and request a fresh assertion with the stored credential ID, user presence and the same RP. The client data hash is SHA-256 of the deterministic §12.3 CBOR with method 2. Field 4 contains exactly the 37 raw bytes of authenticator data. The Server MUST verify the Ed25519 signature over field 4 concatenated with its independently computed 32-byte client data hash, require the SHA-256 hash of the RP ID, and accept only flags 0x01 (UP) or 0x05 (UP and UV). The final four bytes are the authenticator's signed counter; this profile makes no persistent clone-detection claim. Extensions, backup credentials and attestations in assertions are outside this profile. Authentication requires an authorized method-2 entry for that Account and key. A failure returns the uniform §12.4 result. A Client MUST NOT downgrade a hardware identity to method 1.
+Method 2 and its FIDO2 descriptors are retired. Reject legacy entries, including fido2: lines. An administrator must independently verify a new user SPKI and explicitly authorize its Account and rights. A new key inherits no grant or resumption state. The Account remains the Session owner (§15.2). Use SHA-256 of the DER SPKI for creator and attachment attribution (§15.10). For CA credentials require explicit issuance to the mapped principal. Hardware credentials require a separately defined ML-DSA method before activation.
 
 ## 12.8    Short-lived user certificates (PI006)
 
-Method 3 is optional and independent of the Server credential mode. A Server advertises it only when configured for organizational user CA trust. The Client MUST require the method in SERVER_HELLO and MUST NOT retry a certificate identity using another method automatically. TLS client certificates remain disabled. Field 5 contains the leaf followed by its intermediates in issuer order, at most four certificates and 48 KiB total DER. Omit the trust anchor and field 4. Reject missing, oversized, duplicate or extraneous certificates. Certificate bytes are private authentication data and MUST NOT be logged.
+Method 5 is optional and independent of the Server credential mode. A Server advertises it only when configured for organizational user CA trust. The Client MUST require the method in SERVER_HELLO and MUST NOT retry a certificate identity using another method automatically. TLS client certificates remain disabled. Field 5 contains the leaf followed by its intermediates in issuer order, at most four certificates and 48 KiB total DER. Omit the trust anchor and field 4. Reject missing, oversized, duplicate or extraneous certificates. Certificate bytes are private authentication data and MUST NOT be logged.
 
-For each permitted Account, an administrator configures a user CA anchor, an exact subjectAltName URI for the principal, and the allowed §12.6 rights. Scope each mapping to its anchor and Account. Require exactly one URI SAN in the leaf and compare its IA5String octets to the mapping with no normalization or wildcard matching. Reject absent or ambiguous mappings. Server CA trust alone grants no user authority. Validate the chain and revocation as in §9.6, using the user anchor and clientAuth extended key usage instead of serverAuth. Require a non-CA Ed25519 leaf with digitalSignature, a positive validity interval of at most 24 hours, and the same raw public key as field 2.
+For each permitted Account, an administrator configures a user CA anchor, an exact subjectAltName URI for the principal, and the allowed §12.6 rights. Scope each mapping to its anchor and Account. Require exactly one URI SAN in the leaf and compare its IA5String octets to the mapping with no normalization or wildcard matching. Reject absent or ambiguous mappings. Server CA trust alone grants no user authority. Validate the chain and revocation as in §9.6, using the user anchor and clientAuth extended key usage instead of serverAuth. Require a non-CA ML-DSA leaf with digitalSignature, a positive validity interval of at most 24 hours, and the same DER SPKI as field 2.
 
-For method 3 append one byte string to the §12.3 signed array: SHA-256 of the exact DER leaf in field 5. Sign the deterministic CBOR of this six-element array with the leaf's Ed25519 key. The Server reconstructs the array, including its own exporter, the requested Account and method 3, and verifies field 3. A valid chain alone cannot authenticate. Apply §12.4's uniform failure and attempt limits. On success bind the leaf SPKI fingerprint and the mapped rights to the Connection and intersect with Account policy. Administrators authorizing multiple login methods must independently constrain each grant. Reconnect requires a fresh certificate validation and signature. Expiry bounds new logins; operators requiring immediate termination of existing access must also revoke the live Connection.
+For method 5 append one byte string to the §12.3 signed array: SHA-256 of the exact DER leaf in field 5. Sign the deterministic CBOR of this six-element array with the leaf's ML-DSA key. The Server reconstructs the array, including its own exporter, the requested Account and method 5, and verifies field 3. A valid chain alone cannot authenticate. Apply §12.4's uniform failure and attempt limits. On success bind the leaf SPKI fingerprint and the mapped rights to the Connection and intersect with Account policy. Administrators authorizing multiple login methods must independently constrain each grant. Reconnect requires a fresh certificate validation and signature. Expiry bounds new logins; operators requiring immediate termination of existing access must also revoke the live Connection.
 
 # 13	Errors, timeouts and resource limits
 
@@ -583,11 +604,11 @@ limits = {
 - Server-opened client-file-access Channels and pending prompts: §17.5–§17.7.
 - Forwarding rules, flows, pending sockets, DNS and buffered bytes: §18.2, §18.7.
 - Failed authentication attempts per Connection: default 6; a Server MAY use a lower value.
-- A violated limit is answered with LIMIT_EXCEEDED.
+- Unless a more specific rule applies, a violated limit is answered with LIMIT_EXCEEDED at the applicable scope (§13.1–§13.2). The silence rule in §6.2 takes precedence.
 
 ## 13.5	Denial of service
 - A Server SHOULD limit the number of Connections that are not yet Authenticated, in total and per source address.
-- A Server SHOULD use QUIC Retry (RFC 9000 §8.1.2) to validate client addresses under load.
+- Only after accepting a complete ClientHello with a usable share under §6.2, a Server SHOULD use QUIC Retry (RFC 9000 §8.1.2) to validate unvalidated client addresses under load. See the [denial of service analysis](#denial-of-service-pj004-draft).
 - Before authentication a Server keeps only the state needed for the handshake; Session resources are allocated only after authentication.
 
 # 14	Terminal Channel
@@ -640,7 +661,7 @@ terminal-attached = [
 ## 14.4	Stream
 - A terminal Channel uses exactly one bidirectional stream. Data and control messages (input, output, resize, signals, exit status: §14.7–§14.10) travel in-band on it.
 - Messages in each direction are processed in order. In particular, the exit status follows the last output, and a resize takes effect between the input bytes sent before and after it.
-- Keystrokes are sent as they are typed; line editing and echo belong to the Server PTY.
+- The Client forwards keystrokes as typed, subject to [optional pacing](#keystroke-timing-pj005-draft). Line editing and echo belong to the Server PTY.
 - Values 1–23 are encoded by CBOR in one byte and are allocated only to frequent messages (terminal data, later file and forwarding data); others use 24 and above.
 
 ## 14.5	Number of Channels
@@ -658,6 +679,7 @@ terminal-open body, continued:
     ? 7 => uint,                ; attach mode: 0 shared (default), 1 takeover (§15.9)
     ? 8 => bool,                ; read-only Attachment (§15.9)
     ? 9 => uint,                ; resume: output offset of the first byte not yet received (§15.11)
+    ? 10 => true,               ; request terminal-cover on create or attach (capability 6)
 
 pty-params = {
   0 => tstr,                    ; terminal type (TERM)
@@ -687,7 +709,7 @@ Environment:
 - A Client MUST NOT forward its whole environment; it sends only `LANG`, `LC_*` and variables configured explicitly for the Server.
 
 Attach:
-- When attaching to an existing Session (`1 => session-id`), only `pty-params` columns, rows and pixel sizes, the attach mode, read-only and resume are allowed; the size applies as a resize (§14.8, §15.9). Terminal type, command, environment, Session name and detach timeout MUST NOT be sent.
+- When attaching to an existing Session (`1 => session-id`), only `pty-params` columns, rows and pixel sizes, the attach mode, read-only, resume and terminal-cover are allowed; the size applies as a resize (§14.8, §15.9). Terminal type, command, environment, Session name and detach timeout MUST NOT be sent.
 - Attach mode, read-only and resume MUST NOT be sent when creating a Session.
 
 Validation:
@@ -713,7 +735,7 @@ terminal-eof = [
 - TERMINAL_DATA carries input from the Client and output (stdout or PTY output) from the Server.
 - TERMINAL_STDERR carries the error output of a command without a PTY; only the Server sends it, and only without a PTY.
 - Data is an opaque byte string, not necessarily UTF-8. Message boundaries carry no meaning: a receiver MUST NOT assume that a message holds whole characters or lines.
-- A sender SHOULD send data as soon as it is available, without delaying it to coalesce messages.
+- A sender SHOULD send data as soon as it is available, without delaying it to coalesce messages. On a [covered Attachment](#keystroke-timing-pj005-draft) both senders MUST instead use the TERMINAL_CELL schedule.
 - TERMINAL_EOF ends the input of a command without a PTY; afterwards the Client MUST NOT send TERMINAL_DATA. With a PTY, end of input is the in-band EOF character (Ctrl-D), and TERMINAL_EOF MUST NOT be sent.
 - The end of output is marked by the exit status, which follows the last output (§14.4, §14.10).
 - Messages sent against these rules are a protocol violation (§0.2).
@@ -722,7 +744,7 @@ Backpressure:
 - QUIC stream flow control is the backpressure. While the stream is blocked, the Server stops reading the PTY or the output pipes; it MUST NOT buffer output without bound.
 - Output of a Session without an Attachment: §15.5.
 
-Output is passed unmodified in both directions; escape sequences are not filtered (see Security Considerations).
+Terminal data is opaque on the wire. For local terminal rendering, see [Client terminal protection](#client-terminal-protection-pj003-draft).
 
 ## 14.8	Terminal resize
 ```
@@ -953,7 +975,7 @@ session-info = {
   ? 1 => tstr,                  ; name (§15.3)
   2 => uint,                    ; state: 1 Running, 2 Exited, 3 Terminating
   3 => uint,                    ; creation time
-  4 => bstr .size 32,           ; Ed25519 public key that created the Session
+  4 => bstr .size 32,           ; SHA-256 of the user DER SPKI that created the Session
   ? 5 => tstr,                  ; label of that key
   6 => bool,                    ; PTY
   ? 7 => tstr,                  ; command for display; absent: login shell
@@ -966,7 +988,7 @@ session-info = {
 attachment-info = {
   0 => attachment-id,           ; §15.9
   1 => uint,                    ; attach time
-  2 => bstr .size 32,           ; Ed25519 public key of the attached Connection
+  2 => bstr .size 32,           ; SHA-256 of the user DER SPKI of the attached Connection
   ? 3 => tstr,                  ; label of that key
   4 => bool,                    ; read-only
   5 => bool,                    ; active: its size applies (§15.9)
@@ -1004,15 +1026,18 @@ Output buffer:
 Replay on attach:
 - After TERMINAL_ATTACHED the Server first sends replay from the buffer, then live output, without a gap or overlap between them. Key 2 of TERMINAL_ATTACHED is the offset of the first byte that follows. Replay uses TERMINAL_DATA and TERMINAL_STDERR as the original output did.
 - Resume (key 9 of terminal-open present): replay starts at the given offset if the buffer still holds it, otherwise at the start of the buffer; the Client learns the lost amount from key 2 and SHOULD tell the user. An offset beyond the current end of output rejects the Channel with CHANNEL_REJECTED.
-- Fresh attach (key 9 absent): replay is the tail of the buffer, at most the fresh replay limit (RECOMMENDED 16 KiB, configurable), starting after the first line feed in that tail, so it does not start inside an escape sequence; without a line feed in the tail nothing is replayed. With a PTY, if the current screen began within the tail (the last switch of the alternate screen, see Terminal modes; offset 0 if there was none), the replay starts exactly there instead: the output before belongs to another screen, and the start of a screen is not inside an escape sequence.
+- Fresh attach (key 9 absent): replay is the tail of the buffer, at most the fresh replay limit (RECOMMENDED 16 KiB, configurable), starting after the first line feed in that tail for readability. Without a line feed in the tail nothing is replayed. With a PTY, if the current screen began within the tail (the last switch of the alternate screen, see Terminal modes; offset 0 if there was none), replay starts exactly there instead.
+- A nonzero replay offset, including one chosen after a line feed or a tracked screen switch, does not certify the Client's parser state. After a gap or on a fresh attach without a matching checkpoint, the Client starts its terminal filter in the initial state at the first available output byte (see [PJ003](#client-filter-state-on-reconnect)). This also applies if replay is empty and live output arrives first.
 - Redraw: on a fresh attach, and on a resume that lost output, the Server sends SIGWINCH to the foreground process group of the PTY even if the size has not changed, so full-screen programs redraw the screen. Not on a resume without loss, which continues the screen as it was. As many programs redraw completely only on a real size change, the Server MAY instead change the PTY size by one row for a moment and restore it; each change delivers SIGWINCH.
 - Exited Session: the same replay, then TERMINAL_EXIT (§14.10).
 - The Server does not interpret output: it keeps no screen state and runs no terminal emulator; the only exception are the terminal modes below.
 
 Terminal modes:
 - With a PTY, the Server follows in the output the switches of a fixed set of terminal modes, which full-screen programs set once at their start and a new Client's terminal would otherwise lack: DEC private modes switched with `CSI ? Pm h` and `CSI ? Pm l` — cursor keys (1), mouse reporting (9, 1000, 1002, 1003, 1005, 1006, 1015), cursor visibility (25), alternate screen (47, 1047, 1049), focus events (1004), bracketed paste (2004) — and the keypad mode (`ESC =`, `ESC >`). Other sequences are not followed.
-- On attach the Server puts into key 3 of TERMINAL_ATTACHED the sequence that sets every followed mode that is not at its default (alternate screen last); key 3 is absent if all are at their default. The Client writes it to its terminal before the replay, except on a resume without loss: that terminal already has the modes of the offset it resumes from, and the replay carries the switches since. It is not output: it has no output offset.
-- A Client SHOULD follow the same modes in the output and return them to their defaults when its Attachment ends without TERMINAL_EXIT (detach, lost Connection), so its terminal is usable again.
+- On attach the Server puts into key 3 of TERMINAL_ATTACHED the sequence that sets every followed mode that is not at its default (alternate screen last); key 3 is absent if all are at their default. This metadata consumes no output offset.
+- On lossless resume the Client MUST skip key 3 only when it continuously owns the same terminal and holds a [matching filter checkpoint](#client-filter-state-on-reconnect). Otherwise, before replay or the first live output, the Client MUST validate the entire key 3 byte string, if present, independently of the output parser. Apply it only if it consists entirely of complete switches for the modes listed above, using the PJ003 grammar and per-command length limit. If any bytes are invalid, unsupported or incomplete, ignore the whole field and continue the attach. No prefix takes effect and no parser state carries from metadata into output.
+- Relinquishing the terminal invalidates its checkpoint. On reacquiring it, take a new local restoration snapshot, start the output filter in its initial state and apply valid key 3 as on fresh attach, even if key 2 exactly matches the previous offset.
+- When relinquishing a local terminal after TERMINAL_EXIT, detach or Connection loss, the Client MUST apply the [PJ003 terminal restoration rules](#local-terminal-restoration). Key 3 describes the remote Session. Only local state can establish a pre-attach value. A lossless resume with continuous ownership of the same terminal preserves the active modes.
 
 ## 15.12	Connection migration and reattach
 - A network change of the Client (e.g. Wi-Fi to mobile) is QUIC connection migration (RFC 9000 §9): the Connection and its Attachments continue; nothing happens at the STPT level (§6.1). This holds while the outage is shorter than the idle timeout (§13.3).
@@ -1777,13 +1802,193 @@ In program 0.7.7-2 a Unix Server running as root can start processes with the Ac
 
 RJ001 owns the choice of processes, OS principals, key custody and IPC design. Its design review should trace authentication, Session creation and reattach, an Account file operation, forwarding, and Client grant revocation through the proposed components. For each trace, identify which component can authorize the effect and what authority remains if the network-facing component is compromised.
 
+## Client terminal protection (PJ003, draft)
+
+An authenticated Server, a remote process or replayed Session output can supply arbitrary bytes. The table proposes defaults for RJ003 on Windows and Linux. Apply the display policy at each local terminal destination, including stderr, attach-time mode restoration and replay. Preserve the original bytes sent to a file or pipe. This draft changes no wire format.
+
+| Threat | Conditions | Proposed Client default | RJ003 acceptance check |
+|---|---|---|---|
+| Clipboard disclosure or replacement | The emulator accepts a remote clipboard query or write (OSC 52). | Suppress both operations before display. | Use a test terminal with clipboard access enabled and a synthetic clipboard value. Check that the value is unchanged and no reply reaches the Server. |
+| Disclosure or unintended input from terminal replies | A remote query makes the emulator return local state, such as a title or cursor position, over the input path. | Suppress recognized reply-producing queries. Preserve the existing prohibition on input from a read-only Attachment. | Use a terminal double that answers each tested query. Observe zero queries at the terminal and zero reply bytes at the Server, for writable and read-only Attachments. |
+| Misleading window title or clickable link | Remote output changes trusted-looking window chrome or associates a visible label with a different target (OSC 8). | Suppress title changes and hyperlink controls. Display the ordinary label text. | Start with a known title. Render a title change and a labelled link. Verify the title, visible label and absence of an active link. |
+| Forged local consent prompt | Ordinary remote text or cursor movement imitates a Client file-grant prompt. | Keep authorization in a locally invoked, identifiable Client interface. Isolate its display and input from remote output while consent is pending. | Render a lookalike prompt before and during a real request. Verify that only an explicit local approval for that Attachment creates a grant. |
+| Terminal modes persist into local use | A Session changes screen, cursor or input modes and the Attachment ends unexpectedly. | Allow ordinary screen operations and restore Client-tracked modes on exit (§15.11). | Exercise a full-screen application, detach and reattach, then interrupt the Connection. Check redraw, cursor visibility and local input modes. |
+| Loss of availability while filtering | A recognized blocked control is oversized, incomplete, or split across messages. | Consume blocked content with bounded state. Discard its payload through termination and clear pending state when its rendering context ends. | Split controls at every byte boundary, stream an oversized payload, then terminate it and print a marker. Verify bounded memory, no payload on display and a visible marker. End an incomplete stream and verify clean subsequent attachment. |
+
+Run display tests with live and replayed bytes. Where stdout and stderr share a terminal, test fragments interleaved in actual display order. Where one destination is redirected, compare its bytes exactly. Include UTF-8 text, colours, cursor movement and alternate-screen redraw as compatibility controls.
+
+### Default terminal rendering allowlist
+
+The following draft profile targets UTF-8 terminals with xterm-compatible semantics. Use the same filter for live output and replay. In the table, CSI means the two bytes ESC and left bracket. Spaces separating notation tokens are for readability. SP denotes a literal space. Match the entire control, including its prefix and intermediate bytes. Only the listed forms pass.
+
+| Purpose | Allowed controls and parameters |
+|---|---|
+| Text and line drawing | Printable ASCII and valid printable UTF-8, BS, HT, LF and CR. Allow SI and SO to select G0 and G1. Allow ESC ( B, ESC ( 0, ESC ) B and ESC ) 0 to designate ASCII or DEC line graphics. |
+| Move the cursor | CSI with final A/B/C/D/E/F (relative), G (column), d (row), I/Z (tab forward/back): one optional count or position. CSI H/f: up to two fields, row then column. Omitted, empty or zero movement fields mean one. ESC 7 and ESC 8 save and restore the cursor. ESC D, ESC E and ESC M perform index, next line and reverse index. |
+| Edit and scroll | CSI J/K accepts one field, omitted or 0/1/2 (display or line erase). CSI with final @/P/X/L/M/S/T/b takes one optional count for insert/delete/erase characters, insert/delete lines, scroll up/down or repeat the preceding character. Default count is one, including zero. CSI r takes up to two fields for top and bottom scroll margins, with omitted or zero endpoints defaulting to first and last row respectively. |
+| Attributes and simple colours | CSI m takes an ordered semicolon list. An empty standalone attribute field means reset (0). Allow 0, 1–5, 7–9, 22–25, 27–29, 30–37, 39, 40–47, 49, 90–97 and 100–107. These cover resets, common text attributes, standard and bright foreground/background colours, and default colours. |
+| Indexed and direct colour | Within SGR, selector F = 38 (foreground) or 48 (background) also accepts the complete groups F;5;i, F;2;r;g;b, F:5:i, F:2:r:g:b and F:2::r:g:b. Each index or RGB component is a required decimal byte (0–255). Validate each group before reading the next attribute. |
+| Screen, cursor and input modes | CSI ? followed by one or more semicolon-separated modes and final h/l: allow 1, 7, 9, 25, 47, 1000, 1002, 1003, 1004, 1005, 1006, 1015, 1047, 1049 and 2004. These cover the §15.11 modes plus autowrap. Plain CSI 4 h/l sets/resets insert mode. ESC = and ESC > select application and normal keypad. CSI Ps SP q selects cursor style with one omitted or numeric parameter 0–6. |
+
+Numeric fields use unsigned ASCII decimal. Counts, positions and margins are limited to 0–65535. Bound both the control length and the work spent rendering (in particular repeated characters). An extra field, embedded control byte, unsupported selector or incomplete colour group invalidates the whole operation. Only complete printable UTF-8 characters may take the text path. Raw C1 bytes, encoded control characters and invalid UTF-8 MUST NOT reach the emulator as executable controls. OSC, DCS, APC, PM, SOS, terminal queries, window operations and erase-saved-lines (CSI 3 J) are outside the allowlist. Consume rejected strings through their end under the rules below.
+
+Apply §15.11 to attach-time mode data: only its specified mode switches belong in that field. Mouse and focus modes can generate input events. Keep those events scoped to the active writable Attachment, and suppress input on read-only Attachments. Restore local rendering and input state on return to the Client, including persistent state allowed here beyond §15.11 (such as insert mode, autowrap, character sets, cursor style, margins and attributes).
+
+RJ003 acceptance: exercise the profile with a Linux PTY running Vim and htop and with both Windows and Linux Clients. Record terminal emulator, TERM and application versions. Check indexed and RGB colours and resets, cursor motion and visibility, borders, scrolling, alternate-screen entry/exit, resize/redraw and detach/reattach. Check mouse interaction in htop and restored local input and display after disconnect. For each grammar family, compare accepted bytes at the emulator boundary and test an extra parameter or unsupported variant. Include a mixed SGR with an invalid RGB component, CSI 3 J, a terminal query and a read-only Attachment with mouse reporting enabled.
+
+Control semantics and compatibility references: [XTerm Control Sequences](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html) and the [ncurses terminal descriptions](https://invisible-island.net/ncurses/terminfo.src.html).
+
+### Unknown and incomplete terminal controls
+
+By default, the Client MUST emit a control to a local terminal only after recognizing the complete operation and validating all its parameters against the allowed grammar for that operation. RJ003 MUST document the supported operations and parameter forms. Ordinary text outside controls remains displayable. An unsupported emulator extension can therefore lose its effect.
+
+| Case | Required default | RJ003 acceptance on Windows and Linux |
+|---|---|---|
+| Unknown command | Consume the whole control through its syntactic end, including any string payload and terminator. Resume display at the next byte. | Place printable markers around an unknown command. Repeat with an unknown string command. At the emulator input, expect exactly the two markers in both cases. |
+| Unknown parameter of a known command | Accept any value permitted by the operation's grammar, such as a valid cursor coordinate. If any selector, mode or parameter form is unsupported, suppress the entire command. Never emit a supported subset of a mixed command. | Compare the terminal input for a valid coordinate, an unsupported mode, and a list containing both a supported and an unsupported mode in either order. Only the coordinate command passes. Text following each command remains visible. |
+| Incomplete control | Retain bounded parser state across STPT message boundaries for the same rendering destination. Withhold the entire prefix. At the end of the rendering stream or Attachment, discard pending state. On exceeding the parser limit, discard through the syntactic end without further payload accumulation. Neither elapsed time nor a byte count establishes that end. | Split an allowed control at every byte boundary. Before completion expect no prefix, and after completion expect the same output as for one message. End the stream at each incomplete prefix and verify clean output on the next Attachment. For an oversized string, verify bounded memory, suppression across a delay and correct display after its terminator. Repeat without a terminator and verify local detach still works. |
+
+An unterminated string may suppress all subsequent display from that stream. Local detach MUST remain available while the parser is discarding input.
+
+### Parser recovery and rendering limits
+
+The Client MUST apply the following rules across message boundaries, including while discarding an invalid or oversized control. It consumes cancellation bytes and string terminators without emitting them.
+
+- CAN (0x18) and SUB (0x1A) cancel any pending control, including a string with a pending ESC. Resume in the initial state at the following byte. In the initial state, consume CAN and SUB silently.
+- In an ESC or CSI command, a new ESC discards the pending prefix and starts a fresh command at that same ESC. Otherwise discard a malformed CSI through its final byte (0x40–0x7E), or a malformed non-string ESC command through its final byte (0x30–0x7E), subject to cancellation and restart.
+- Consume OSC through BEL (0x07) or the two-byte ST (`ESC \`). Consume DCS, APC, PM and SOS through the two-byte ST only. Within a string, retain one pending ESC to recognize ST. Another ESC replaces the pending ESC. Any other byte clears the pending ESC and is processed under the same string rules, including BEL and cancellation. An embedded CSI introducer therefore stays inside the string. Neither raw 0x9C nor UTF-8 U+009C terminates a string. Discard string payload incrementally without buffering it.
+- The maximum accepted ESC or CSI command length is **256 bytes**, counting every byte from the initial ESC through the final byte inclusive. Byte 257 invalidates the whole command. Apply the discard, final-byte, cancellation and restart rules to that byte as well. REP (`CSI Ps b`) accepts at most **4096** repetitions per command. An omitted or zero count means one. Reject a larger count in full. Check decimal bounds before arithmetic can overflow.
+- In ordinary text, emit one U+FFFD for each Unicode maximal subpart of an ill-formed UTF-8 sequence (including an isolated raw C1 byte). Reprocess the first byte outside that subpart in the initial state. Suppress valid UTF-8 encodings of C1 controls. Retain an incomplete UTF-8 prefix across messages and discard it at final rendering-stream end. Suppressed string payload produces no replacement characters.
+
+**RJ003 acceptance.** On Windows and Linux, compare exact bytes at the emulator boundary for each example, first in one message and then split at every byte boundary, for live and replayed output. Spaces between tokens in these examples are notation only.
+
+| Input | Expected emulator input |
+|---|---|
+| OSC followed by `ESC [ 0 m X BEL Y` | Only `Y`. Replace BEL with two-byte ST and expect the same output. |
+| Each of DCS, APC, PM and SOS followed by BEL, raw 0x9C, UTF-8 U+009C, UTF-8 `М` (D0 9C), `X ESC ESC \ Y` | Only `Y`. Also verify both forms of 0x9C and D0 9C remain payload in OSC. |
+| Each string introducer followed by `ESC CAN ESC [ 0 m X` | The complete SGR reset followed by `X`. Repeat with SUB. |
+| `ESC [ 3 ESC [ 0 m X` | The complete SGR reset followed by `X`. |
+| `ESC [`, then 253 ASCII zero digits, then `m X` | The complete 256-byte SGR and `X`. With 254 digits the final is byte 257 and only `X` passes. With 255 digits only `X` passes as well. Replace the final of the latter case with CAN or SUB and expect only `X`. |
+| REP with an omitted count, 0, 4096 or 4097, each followed by `X` | The first three commands pass intact with `X`. For 4097 only `X` passes. |
+| Hex `E2 82 41`, or `E2 82` followed by `ESC [ 0 m X` | U+FFFD followed by `A`, or U+FFFD followed by the complete reset and `X`, respectively. Raw `9C 58` yields U+FFFD and `X`. Encoded `C2 9C 58` yields only `X`. At stream end a pending `E2 82` yields no bytes. |
+
+### Local terminal restoration
+
+Before changing local settings, the Client MUST capture their pre-attach values where available. Keep one restoration record per physical or virtual terminal, shared by stdout and stderr when both render there. Track each setting changed by Client setup or addressed by an allowed command actually delivered to the emulator, including attach-time modes, replay and live output. Suppressed commands leave this record unchanged. Cleanup bytes MUST go only to the affected terminal.
+
+On returning the terminal to local use after normal exit, detach or Connection loss, the Client MUST stop forwarding input, discard pending filter prefixes and restore affected settings before displaying a local prompt. Restore a known pre-attach value exactly. For an unknown emulator setting, apply the fallback below only if that setting was affected. Leave untouched settings as they were.
+
+| Settings | Restoration rule |
+|---|---|
+| OS terminal and console configuration | Save Unix termios, or the modes of affected Windows console handles and the output code page if changed. Restore the saved values. If an OS setting cannot be read, leave it unchanged. If attach requires changing it, fail setup and roll back earlier changes. |
+| Cursor keys, keypad, mouse tracking and mouse encodings, focus reporting, bracketed paste | For an unknown affected value use normal cursor keys, numeric keypad, and the disabled state for each affected reporting, encoding or paste mode. |
+| Active screen, cursor visibility and style | Fallbacks are the main screen, visible cursor and default cursor style. Select the target screen first if a switch is needed, then restore its affected settings. Avoid re-entering an already active alternate screen. |
+| Autowrap, insert mode, scrolling margins, SGR attributes, G0/G1 designations and active character set | Fallbacks are autowrap on, insert mode off, full-height margins, default SGR, ASCII for each affected designation and G0 for the active set. |
+
+Preserve ordinary output and scrollback. Cleanup MUST NOT issue a full terminal reset, erase the screen or scrollback, or reposition the cursor merely to reproduce the pre-attach coordinates. A transport interruption during lossless resume with continuous terminal ownership MUST preserve the original restoration record, active modes and matching filter checkpoint. Perform cleanup when the Client eventually relinquishes that terminal.
+
+**RJ003 acceptance.** Run each scenario on Windows and Linux with non-default local settings. In one run expose the initial emulator values to the Client. In another hide them from the Client while keeping them observable by the test. Have the remote program change some settings and leave them changed, keep at least one non-default setting untouched, and end its output fragment with an incomplete control. At each handoff inspect the emulator state and OS configuration before the local prompt. Verify exact restoration for known values, the specified fallback for each unknown affected value, and preservation of untouched values. Exercise shared stdout/stderr and a redirected destination. Check that the latter receives no cleanup bytes.
+
+| Scenario | Expected result |
+|---|---|
+| Normal exit with TERMINAL_EXIT | The last complete output is visible, the incomplete prefix is discarded, and the exit status is preserved. Local typing and echo follow the original OS settings. |
+| Explicit detach | Detach while the remote program uses the alternate screen and mouse reporting. Verify restoration before the prompt and that subsequent local keystrokes and mouse events do not reach the Session. Reattach and verify the program is still running. |
+| Connection loss with return to local use | Break the transport before TERMINAL_EXIT. Verify the same cleanup and usable local input without a Server reply. |
+| Lossless resume with continuous ownership | Interrupt with a mode active and a control prefix pending. Resume at the matching checkpoint and complete the control in replay. Compare emulator input with uninterrupted rendering, including the absence of cleanup bytes at the break. Verify that final handoff restores the original pre-attach settings. |
+
+### Client filter state on reconnect
+
+RJ003 acceptance for TERMINAL_ATTACHED key 3 (§15.11), on both Client platforms:
+
+- On fresh attach, send key 3 containing a valid hide-cursor switch followed by an incomplete CSI. Begin replay with the printable bytes `25hX`. Verify zero metadata bytes at the emulator, unchanged cursor visibility, the literal text `25hX` and an offset advance of four. Repeat with a complete SGR reset after the hide-cursor switch: SGR is valid output but outside the key 3 grammar. The entire field is ignored and attach succeeds in both cases.
+- Resume twice at the same exact Session offset after interrupting output between `ESC [` and `0mX`. Supply a valid hide-cursor switch in key 3 in both runs. With continuous ownership and a matching checkpoint, observe no key 3 bytes and exactly the completed SGR reset followed by `X`. In the second run, relinquish the terminal, change a locally observable setting and reacquire it. Observe the key 3 switch before the literal replay text `0mX`. At final handoff verify restoration to the new snapshot. In both runs only the three replay bytes advance the offset.
+
+Lossless resume is an exception to the Attachment-end discard rule. When continuing the same Session on the same local rendering destinations, the Client MUST retain the filter state for each destination together with the next raw Session output offset (§15.11). The checkpoint covers exactly the bytes processed, including suppressed bytes, partial UTF-8 and pending or discarded controls. Restore it before consuming replay only if key 2 equals the checkpoint offset and destination routing is unchanged. Transport interruption alone does not reset a continuing renderer. Never reuse this checkpoint across Sessions.
+
+After output loss or on attach without a matching checkpoint, the Client MUST discard stale parser state and process the first available output byte in the initial state, at zero or nonzero offset. It MUST apply the normal PJ003 rules immediately, without scanning ahead for a line feed, string terminator or redraw. A printable suffix of a previously suppressed string can therefore become visible. A complete control in the suffix is judged by the usual allowlist. An initial UTF-8 continuation byte is handled as malformed input and the first subsequent valid character is processed normally.
+
+RJ003 acceptance: interrupt inside a UTF-8 character, an allowed CSI and a rejected string. Resume at the checkpoint and compare the complete emulator input with uninterrupted processing. Include suppressed bytes before the split to verify offset accounting. A different offset, Session or destination mapping must never select the saved state.
+
+For both a resume with lost bytes and a fresh attach at nonzero offset, compare emulator input with a newly initialized filter fed exactly the available suffix. Start inside a rejected string with a printable marker and no following line feed or terminator: the marker must appear immediately. Follow it with a complete blocked query and a second marker: only the markers reach the emulator. Repeat starting inside UTF-8 and inside CSI to check that no missing prefix is reconstructed. Include fresh attach at offset zero and empty replay followed by live output. In each case account for all raw bytes from key 2, including suppressed bytes.
+
+## Denial of service (PJ004, draft)
+
+The review goal is bounded work and recovery at both Endpoints. A message size limit bounds one message. A concurrency limit bounds simultaneous work, but slots can turn over rapidly. A progress deadline releases stalled work, but a slow operation making real progress can retain a slot. Review all three dimensions together with the rate of new work and the lifetime of retained state.
+
+### Admission and accounting
+
+Apply §6.2 before considering any response. Even under load, the Server stays silent until it accepts a complete ClientHello with a usable share for the configured group. Budget Initial processing and reassembly independently of the Established Connection deadline in §13.3. After that check, QUIC address validation can reduce the cost of serving spoofed sources. The [QUIC anti-amplification limit](https://www.rfc-editor.org/rfc/rfc9000.html#section-8) still applies on unvalidated paths. Neither address validation nor a valid key share establishes Account rights.
+
+For each row below, document the local ceiling, accounting scope, admission point and release condition. Include queued and running work. Reserve capacity before dispatch and hold it until the underlying resource is released, even if the caller has timed out. Bound the accounting tables themselves. Combine global limits with per-source limits before authentication and per-Account limits across authenticated Connections. Shared addresses can group unrelated users. An unverified Account name is unsafe as the sole basis for locking out a user.
+
+### Implementation review
+
+Use controlled fixtures with small limits. Exercise the last available slot and the first refusal, then release capacity and repeat. Record peak counts or bytes, the observed disposition and the time to recovery. These checks describe review criteria, without asserting implementation coverage.
+
+| Boundary and cost | What to verify |
+|---|---|
+| UDP input and incomplete handshakes (§6) | Bound pending attempts, reassembly bytes, fragment metadata and elapsed time. Partial, duplicate and incompatible inputs produce no datagrams under §6.2. Expiry frees the state even without a completed handshake. |
+| Hybrid key exchange and ML-DSA Server signing (§§6, 9) | Bound the rate and concurrency of cryptographic work, including queues at a separate signer. With a busy signer, queued work expires and capacity returns after outstanding calls finish. Overload never selects a weaker profile. |
+| HELLO and authentication (§§7, 11–13) | Check frame lengths before allocation. Bound decoding, certificate validation, proof verification and policy lookups across Connections. The default six failures apply to one Connection. Reconnecting cannot reset aggregate limits. PING and partial messages cannot extend the authentication deadline. |
+| Control requests and Channels (§§8, 13–14) | Account for partial frames, pending opens, tasks and buffered replies, including a peer that stops reading. Check rapid completion as well as simultaneous requests. A blocked bulk Channel leaves capacity for control and cancellation. |
+| Sessions, replay and history (§§15, 19) | Count live processes, retained Sessions, replay bytes and pending readers across Connections. Detach and transport restart preserve charges for surviving resources. Reattach does not count the same Session twice. Expiry releases the corresponding charges. |
+| File transfer and resume (§16) | Count workers through exit, temporary bytes through deletion or publication, and retained checkpoints through their own lifetime. Include repeated prefix verification in the work budget. Cancellation releases active slots without discarding eligible retained state. |
+| Client resources (§§14, 17–18) | Bound terminal output queues, prompts, staging, outstanding mount calls and local sockets. Check cancellation while waiting for consent and loss of the bound Attachment during a mount call. Neither leaves a live grant. |
+| Forwarding (§18) | Include pending accepts, DNS work, connection attempts and buffers in aggregate limits. A healthy idle flow still occupies a slot. Rule cancellation reclaims sockets and prevents late completions from opening a flow. |
+| Audit, recording and history (§19) | Bound queues, storage and refusal aggregation. With a full mandatory audit destination, verify refusal before the protected effect, independent local reporting and continued revocation, detach, termination and cleanup. |
+
+Use the narrowest failure scope specified for the operation. For example, an excess file Channel is reset under §16.2, while exhaustion of authentication attempts closes the Connection with AUTH_FAILED. A local refusal before STPT can signal an error creates no new wire response. Check that unrelated admitted work can continue and that new work can enter after pressure subsides.
+
+**Residual risks.** Endpoint controls cannot guarantee availability on a saturated link or equal access among many valid sources. An authorized command can consume host resources outside STPT queues. Operators need host process, memory and storage limits as well as network capacity controls. Local ceilings depend on deployment capacity and the cost of the selected cryptographic profile.
+
+## Keystroke timing (PJ005, draft)
+
+**Status.** Implemented in STPT 0.7.29-0 (RJ005) for writable PTY Attachments on Windows and Linux.
+
+A passive observer can correlate short Client transmissions with Server echo or application responses. Pauses, repeated patterns and burst lengths can reveal typing rhythm and suggest command or secret lengths. Disabling PTY echo still exposes input traffic. Padding individual writes preserves their timing. To reduce both signals, this optional profile schedules equal-sized writes in both directions throughout an Attachment, including silence.
+
+### Selecting terminal cover
+
+Capability 6 has the single value `true` in both HELLO maps. A Server ignores any other offer value for this id. An invalid selection is a protocol violation. Selection permits the extension on this Connection (§11.2–§11.4). Ordinary terminal Channels remain unchanged.
+
+The Client opts in per Attachment with key 10 set to `true` in terminal-open. Only a writable PTY is eligible. The Server MUST check eligibility and reserve capacity before creating a Session or displacing another Attachment. Reject an ineligible or unsupported request with CHANNEL_REJECTED and exhausted capacity with LIMIT_EXCEEDED. TERMINAL_ATTACHED confirms the requested mode. There is no midstream switch. If cover was requested, the Client MUST stop before opening when capability 6 is absent and MUST NOT retry uncovered after rejection or on automatic reattach. Migration preserves the mode. A new Connection requires fresh negotiation.
+
+### Cover framing and scheduling
+
+```
+terminal-cell = [
+  type: TERMINAL_CELL,          ; 0x4040
+  body: { 0 => bstr .size 255, * int => any },
+]
+```
+
+The first octet gives the count N (0–254). The next N octets are opaque terminal bytes. The remaining 254−N octets MUST be zero. Senders MUST use only key 0 and a two-byte QUIC length prefix (263 bytes of CBOR, 265 bytes total). Receivers apply §7.3 to unknown keys. Invalid counts, sizes or padding, cells outside the covered data phase and ordinary TERMINAL_DATA on a covered Attachment are protocol violations (§0.2). The crossed-exit rule in §14.10 still applies.
+
+For N > 0 process exactly the N bytes as one TERMINAL_DATA in that direction, including for PTY activity, recording policy, replay, offsets and rendering (§§14–15, §19). This substitution includes replay before live output. For N = 0 discard the entire cell without any terminal effect. Cover and padding MUST NOT enter Session buffers, recordings, activity tracking or offset calculations. Account for all transmitted bytes and parsing work under §13.
+
+Each sender starts its own monotonic schedule when it sends (Server) or receives (Client) TERMINAL_ATTACHED. At each 20 ms interval, starting one interval later, it MUST submit one cell containing up to the next 254 available bytes in order, even when none are available. Never wait for more bytes or send extra cells on input, echo, paste or bulk output. Keep controls in stream order, outside cells. A cell cannot span a control. Stop on local stream finish, detach, exit or failure. Drain preceding output before TERMINAL_EXIT. Never replay pending input after loss.
+
+Bound queued data and apply §14.7 backpressure. Keep at most one unfinished cell write per direction. Finish a partial frame before the next write or abort the stream. Skip missed ticks without accumulating cover debt or sending catch-up bursts. Resume on the next scheduled tick. Cover MUST NOT extend deadlines for unrelated work or mask stalled delivery (§15.9). Receivers MUST NOT reject peers based on arrival cadence.
+
+### Cost, limits and RJ005 acceptance
+
+At 50 cells/s each direction costs 13,250 stream bytes/s even when idle and carries at most 12,700 terminal bytes/s. Allow up to one tick each for input and echo before network, scheduling and queue delays. Continuous traffic can keep QUIC alive. Large replays and screen updates can delay other Attachments through shared backpressure. Bound concurrent covered Attachments and aggregate bandwidth (§13).
+
+The guarantee concerns application writes. QUIC packetization, acknowledgements, loss, congestion and other streams can change the visible trace ([RFC 9000 §21.14](https://www.rfc-editor.org/rfc/rfc9000.html#section-21.14)). Addresses, duration, controls, stalls, other Attachments and externally visible command effects can still disclose activity. Endpoints and the remote program see real data. This profile provides no anonymity or protection against an active timing probe.
+
+RJ005 acceptance on Windows and Linux:
+
+- With a controlled clock and writable streams compare ten seconds of silence, irregular synthetic typing with echo on and off, and paste. Through the tick at 10 s expect 500 frames and 132,500 bytes per direction with identical submission times. Compare bidirectional UDP traces with ordinary mode and report residual correlations, bandwidth and echo latency.
+- Exercise N = 0, 1, 254, a 255-byte paste split across cells, split UTF-8, resize ordering, replay and live output. Verify exact bytes, active Attachment, offsets and recording exclusions. Reject N = 255, incorrect field lengths, nonzero padding and wrong-mode messages.
+- Check absent capability, rejected takeover, read-only and non-PTY requests, blocked writes, missed ticks, concurrent Attachments, exit, detach, migration and reconnect. Verify bounded queues, stall cleanup, no silent fallback and no duplicated input.
+
 ## Existing protocol safeguards and residual risks
 - TCP forwarding requires explicit local configuration and administrator/Account policy, checks every numeric DNS candidate, and never accepts a Server-selected Client target. Rules end with their Connection, cancellation aborts pending work and live sockets, and only the STPT segment is encrypted (§18).
 - Ambiguous requirements cause insecure implementations; security requirements use MUST / MUST NOT (§0.1).
 - Peer input is untrusted; protocol violations fail closed (§0.2).
 - Version downgrade is prevented by negotiation inside TLS and by the no-fallback rule (§5).
 - SNI and ALPN are visible to observers without ECH; the ALPN token reveals the protocol but not its version (§6.3, §6.4).
-- The hybrid key exchange X25519MLKEM768 protects recorded traffic against future quantum attacks (§6.2).
+- Hybrid key exchange under either transport profile protects recorded traffic against future quantum attacks (§6.2).
 - 0-RTT is forbidden: no replayable application data (§6.5).
 - Resumption never restores user authentication (§6.2).
 - On Unix-like systems the default port is privileged, so an unprivileged local user cannot occupy it (§6.6).
@@ -1792,7 +1997,7 @@ RJ001 owns the choice of processes, OS principals, key custody and IPC design. I
 - Before authentication the peer cannot open any stream but the control stream; QUIC stream limits enforce this (§8.2).
 - TOFU leaves first contact open to an active attacker unless the fingerprint is verified out of band (§9.3).
 - Users tend to compare fingerprint prefixes; full comparison is required (§9.2).
-- Ed25519 is vulnerable to a cryptographically relevant quantum computer. Deployments requiring post-quantum Server authentication use the ML-DSA-65 policy in §9.5. First-contact trust still depends on §9.3.
+- Ed25519 is vulnerable to a cryptographically relevant quantum computer. Server CertificateVerify uses §9.5. User proofs require §12.1. Classical CA issuer signatures remain a separate trust dependency. First-contact trust still depends on §9.3.
 - The Server stays silent until CLIENT_HELLO, and the Client sends nothing before the Server key is trusted (§9.3, §10.1).
 - No implementation name or version is sent, so a scanner cannot select targets by software version (§10.3).
 - Messages of unknown types close the Connection; new behaviour is possible only through negotiated capabilities (§11.4).
@@ -1801,12 +2006,12 @@ RJ001 owns the choice of processes, OS principals, key custody and IPC design. I
 - No passwords: nothing a phishing or compromised Server could capture and reuse (§12.1).
 - Before authentication errors carry no reason text; exact reasons stay in the Server log (§13.1).
 - A QUIC or TLS implementation may add its own text to a transport close after a failed handshake; the text can identify the implementation, against the intent of §10.3. It is suppressed where the implementation allows; a receiver never acts on it (§13.1).
-- Deadlines, limits and QUIC Retry bound the resources an unauthenticated peer can consume (§13.3–§13.5).
+- [PJ004](#denial-of-service-pj004-draft) examines work before address validation, aggregate admission limits and recovery after overload (§13.3–§13.5).
 - Only the Client opens terminal Channels; the Server cannot start an interactive context on the Client (§14.3).
 - Every terminal Channel is an authorized Attachment; Session termination is a separate explicit request (§14.3).
 - Environment variables pass only through a Server allowlist, closing attacks such as `LD_PRELOAD`, `BASH_ENV` or Shellshock (CVE-2014-6271); the Client does not leak its environment (§14.6).
 - The argument-vector command form avoids shell quoting injection; both forms run through the Account's shell, so a disabled shell (`nologin`) also refuses commands; the terminal type is restricted to a safe character set (§14.6).
-- Terminal output reaches the Client's terminal emulator unfiltered; hostile escape sequences (e.g. clipboard writes by OSC 52, title or status reports injected back as input) are a risk of the emulator. Client-side protection is an open question (DECISIONS.md §7) (§14.7).
+- Starting with program 0.7.24-46 the Client applies the PJ003 allowlist to replayed and live terminal output (§14.7, §15.11). Redirected files and pipes retain the original bytes. Displaying those bytes later requires protection at that terminal. Program 0.7.24-47 restores local settings at handoff and preserves the restoration record during lossless resume. Vim and htop passed the Linux PTY compatibility checks on Windows and Linux Clients. The program's [RJ003 review](https://github.com/berbunda/stpt/blob/main/docs/RJ003_REVIEW.md) records remaining acceptance cases.
 - Output is never buffered without bound: QUIC flow control stops reading at the source (§14.7).
 - A small resize causes a large redraw; coalescing and Server rate limiting bound this amplification (§14.8).
 - Explicit signals carry the Account's permissions, never those of the Server process, so they cannot reach processes the user could not signal locally (e.g. root processes started with `sudo`) (§14.9).
@@ -1822,6 +2027,30 @@ RJ001 owns the choice of processes, OS principals, key custody and IPC design. I
 - Replay needs no terminal emulator on the Server: no parser of hostile output, no extra attack surface (§15.11).
 - Reattach after a lost Connection requires full user authentication; there is no resume token to steal (§15.12).
 - A Session ID grants no access; an ID of another Account's Session is answered exactly as an unknown one, so Sessions of other Accounts cannot be probed (§15.2).
+
+### File transfers on the Server
+
+- The Server checks the authenticated Account's filesystem authority and file-service policy at each access, including publication. The default scope can extend beyond the Account's home directory. A configured root must confine resolution even when links or directory entries change during an operation (§16.9, §16.18).
+- Uploads use private staging and atomic publication under the requested replacement policy. The published file stays private under ordinary filesystem access, including when it replaces a file with broader permissions. The Client controls local download destinations and overwrite policy (§16.8, §16.20).
+- The receiver verifies the byte count and digest over the full transfer, including any retained prefix. A concurrently modified source can yield a valid digest over a mixture of versions. Successful publication can still be lost after a power failure (§16.8, §16.11–§16.12).
+- Resume rechecks authority and prefix integrity. An upload token identifies private staging bound to the Account and destination, admits one writer at a time and must stay out of logs. Quotas, progress deadlines and retention limits bound the work and storage a peer can consume. If a modifying operation may have committed when its result was lost, the Client reports an unknown outcome and suppresses automatic retry (§16.8–§16.9, §16.13–§16.17).
+
+### Server requests for Client files
+
+- By default the Client denies even discovery of local names and metadata. A trusted local prompt identifies the verified Server Identity, Account, Session, Attachment, selected object, permitted actions and duration. Remote output and forwarded input cannot supply approval. The Client cannot verify which remote process made the request (§17.1–§17.4).
+- The Client checks the live binding before prompting and again before granting access. At START it rechecks the grant and selected object or parent under local authority. One-shot consent covers one admission, including a failed attempt. A create uses private staging and atomic no-replace publication after count and digest verification. Limits on pending prompts, staged bytes and active work apply across Connections (§17.2, §17.4–§17.7).
+- A read-only mount requires separate consent for repeated listing, metadata access and reads beneath one pinned directory. The Client enforces confinement at use, including on held handles, and refuses traversal through symlinks, reparse points and nested mounts. Other Attachments of the same Session can drive processes that read the view. Server administrators can retain copies (§17.8–§17.9).
+- Revocation, expiry, loss of the bound Attachment, Session end or detected Connection loss invalidates the grant. Reconnect and reattach require fresh consent. Each endpoint tears down its side of a revoked mount independently, including access through open handles and caches. Bytes already disclosed and changes already committed remain beyond the reach of revocation (§17.3, §17.7, §17.10).
+
+# Protocol test vectors (PK002)
+
+The [vector set](vectors.json) and its [interpretation](VECTORS.md) cover framing, all message types in §11.3, method 4 channel binding and selected rejection cases. These examples are informative. The requirements in the corresponding sections govern receiver behavior.
+
+The [PK006 evaluation](DECISIONS.md#60-liboqs-evaluation-pk006) describes independent checks for the AUTH_REQUEST proof and separate primitive vectors. PK002 contains no TLS key shares. A successful KEM check alone cannot establish hybrid TLS interoperability.
+
+# Conformance scenarios (PK003)
+
+The informative [scenario suite](CONFORMANCE.md) applies §0.2 by role, negotiated capability and configured policy. It covers both wire outcomes and local effects, including checks that require instrumentation. The requirements in this specification govern any discrepancy.
 
 # Document history
 - draft-00 (2026-10-11): conventions, terminology, concept model, state model, responsibility boundaries, versioning.
@@ -1915,3 +2144,28 @@ RJ001 owns the choice of processes, OS principals, key custody and IPC design. I
 - draft-75 (2026-11-29): records implementation of organizational Server trust and short-lived user certificates in program 0.7.6-0 (§9.6, §12.8).
 - draft-76 (2026-11-29): program 0.7.7-0 reloads user CA revocation data and access grants for new authentications and supports offline certificate checks. The wire format is unchanged.
 - draft-77 (2026-11-29): adds the PJ001 draft threat model and privilege separation review criteria for RJ001. Wire behavior is unchanged.
+- draft-78 (2026-12-07): proposes PJ003 terminal rendering defaults and RJ003 acceptance checks. Handling unknown controls remains open.
+- draft-79 (2026-12-07): defines PJ003 defaults and RJ003 acceptance checks for unknown commands, unsupported parameters and incomplete controls.
+- draft-80 (2026-12-07): specifies the default terminal rendering allowlist and Vim/htop compatibility checks for RJ003.
+- draft-81 (2026-12-08): binds lossless Client filter continuation to the rendering destinations, Session and raw output offset.
+- draft-82 (2026-12-08): defines initial filter state after output loss or attach without a matching checkpoint and adds RJ003 replay checks.
+- draft-83 (2026-12-08): defines PJ003 parser recovery, ESC/CSI and REP limits, and RJ003 boundary examples.
+- draft-84 (2026-12-08): aligns §15.11 with PJ003 local terminal restoration and adds RJ003 handoff and lossless resume checks.
+- draft-85 (2026-12-08): completes PJ003 with whole-field validation of attach-time modes and defines when lossless resume preserves local terminal state.
+- draft-86 (2026-12-08): completes PJ002 by consolidating file-transfer and Client file-access safeguards and residual risks from §16 and §17.
+- draft-87 (2026-12-08): records Client filtering of replayed and live terminal output in program 0.7.24-46.
+- draft-88 (2026-12-08): records Client terminal handoff and lossless resume verification on Windows and Linux in program 0.7.24-47.
+- draft-89 (2026-12-08): records the Windows and Linux Client interactive compatibility results for Vim and htop.
+- draft-90 (2026-12-12): mandatory hybrid key exchange on every Connection (§6.2).
+- draft-91 (2026-12-12): silent rejection at the UDP boundary (§6.2).
+- draft-92 (2026-12-12): records target cryptographic profiles and migration constraints (§6.7).
+- draft-93 (2026-12-12): strict transport profile selection, suite restrictions and silent rejection of mismatched groups (§6.2, §6.7), implemented in 0.7.26-0.
+- draft-94 (2026-12-12): mandatory profile-bound ML-DSA Server signatures, silent rejection, migration and rotation proofs v2 (§9).
+- draft-95 (2026-12-12): ML-DSA user proofs, authorization and Session fingerprints (§12, PI009).
+- draft-96 (2026-12-12): adds the PJ004 denial of service analysis and clarifies §6.2 precedence over Retry and limit responses in §13.
+- draft-97 (2026-12-12): specifies optional bidirectional PTY cover and RJ005 acceptance checks (PJ005). The draft wire version is unchanged.
+- draft-98 (2026-12-12): records implementation of terminal-cover in STPT 0.7.29-0 (RJ005).
+- draft-99 (2026-12-13): adds PK002 test vectors for draft wire version 0xFF000001. No wire change.
+- draft-100 (2026-12-13): distinguishes PK002 examples from PK006 primitive checks. Wire format and vectors unchanged.
+- draft-101 (2026-12-13): adds PK003 conformance scenarios. No wire change.
+- draft-102 (2026-12-13): records PK004 release criteria. No change to negotiation or the active draft wire version.

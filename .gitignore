@@ -1,0 +1,25 @@
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+vm-creds.toml
+
+# STPT private keys
+id_ml_dsa
+server_key
+release-key.pem

@@ -3,7 +3,15 @@ Secure Terminal Processing Tools is realisation of remote CLI control via QUIC t
 
 Specification: `specs/PROTOCOL.md`. Roadmap of the protocol: `docs/ROADMAP.md`.
 
-The [draft threat model](specs/PROTOCOL.md#threat-model-pj001-draft) identifies the Client, Server and Account-process trust boundaries and the review criteria for Server privilege separation (RJ001).
+[STPT 1.0 release criteria](docs/RELEASE_CRITERIA.md) distinguish final wire publication from program release. The current wire version remains draft `0xFF000001`.
+
+[Conformance scenarios](specs/CONFORMANCE.md) cover Client and Server behavior, observable outcomes and reporting for the core protocol and all six capabilities.
+
+[Protocol test vectors](specs/VECTORS.md) include [machine-readable frames](specs/vectors.json) for all 40 assigned message types, authentication inputs and rejection cases.
+
+The [draft threat model](specs/PROTOCOL.md#threat-model-pj001-draft) identifies the Client, Server and Account-process trust boundaries and the review criteria for Server privilege separation (RJ001). The [denial of service analysis](specs/PROTOCOL.md#denial-of-service-pj004-draft) covers admission, resource limits and recovery at both Endpoints.
+
+The [keystroke timing draft](specs/PROTOCOL.md#keystroke-timing-pj005-draft) specifies optional cover traffic for interactive PTYs and defines the measurement criteria for RJ005. STPT 0.7.29-0 implements it with `connect --terminal-cover`.
 
 PE001–PE005 define draft file transfer profile 1; the program implements the Channel envelope and ordinary POSIX file operations/transfers, explicit verified resume, Windows drive encoding/Client parsing and informational metadata (RE001–RE004 on available platforms). Windows terminal Server is implemented with ConPTY for its current Account/token (RC008); native Windows local-volume file service now uses that Account/token and resolves G3 (program 0.4.1-0); the [Tier RE scenario review](docs/RE_REVIEW.md) is complete in program 0.4.1-2, with fixes and real transfers above 4 GiB on both platforms. Implementation limits are recorded in specs/DECISIONS.md §20–§26. The [Tier PE scenario review](docs/PE_REVIEW.md) records the earlier specification checks.
 
@@ -23,13 +31,15 @@ Program 0.5.0-1 completed the [full 41-scenario RG review](docs/RG_REVIEW.md), w
 
 Draft-64 defines Server audit, terminal recording and Session command history. The [Tier PH scenario review](docs/PH_REVIEW.md) gives acceptance criteria for RH001–RH003.
 
-Draft-74 specifies the optional Client requirement for X25519MLKEM768 on initial and reconnect handshakes (§6.2), implemented in program 0.7.5-0.
+Draft-93 defines baseline and enhanced hybrid transport profiles (§6.7). A Server silently drops attempts without a matching hybrid share.
 
 Draft-73 defines organizational Server CA trust and short-lived user certificates (§9.6, §12.8). Program 0.7.6-0 implements both profiles (RI007), recorded in draft-75. Program 0.7.7-0 adds live user CA policy reload and offline certificate checks (draft-76).
 
-Draft-72 specifies optional ML-DSA-65 Server authentication (§9.5), implemented in program 0.7.4-0 (RI006).
+Draft-95 requires ML-DSA user credentials and explicit migration of grants (§12, RI010).
 
-Draft-71 specifies FIDO2 credential registration and user authentication with presence and TLS channel binding (§12.7), implemented in program 0.7.3-0 (RI005).
+Draft-94 requires ML-DSA-65 for baseline Server authentication and ML-DSA-87 for enhanced, with profile-bound rotation and explicit pin migration (§§9.4–9.6, RI009).
+
+Draft-95 retires the Ed25519 FIDO2 method from draft-71 (§12.7).
 
 Draft-70 defines planned Server key rotation with a signed transition and live TLS verification (§9.4).
 
