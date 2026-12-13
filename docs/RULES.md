@@ -3,10 +3,8 @@ This document answers for questions:"Which project decisions are considered fund
 
 ## 1.1	Licensing
 STPT is licensed under GNU GPLv3. - execution program
-- local path: "E:\prj\rust\stpt\stpt"
 - remote path: "https://github.com/berbunda/stpt"
 STPT-Protocol is licensed under CC0 1.0 Universal - documentation of protocol
-- local path: "E:\prj\rust\stpt\stpt-protocol"
 - remote path: "https://github.com/berbunda/stpt-protocol"
 
 ## 1.2	Language
