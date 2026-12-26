@@ -19,4 +19,4 @@
 
 The documentation site follows main. Keep the full commit ID and the appropriate fragment in each application. For PL013, open each link without signing in, check the selected heading, and compare the raw file digest with the value above. If the registration text changes, review the new revision and update both references together. A historical copy of the application notes in the pinned tree predates this record.
 
-The wire version remains `0xFF000001`. Neither application has been filed. [W3](RELEASE_CRITERIA.md) and the [PL008 hold](PL008_DECISION.md) remain in effect.
+The wire version remains `0xFF000001`. [PK007](PK005_IANA.md) tracks filing status. [W3](RELEASE_CRITERIA.md) and the [PL008 hold](PL008_DECISION.md) remain in effect.

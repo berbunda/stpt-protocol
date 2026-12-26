@@ -1,8 +1,10 @@
 # PK007 — STPT transport identifiers
 
+**Status as of 2026-12-27.** The applicant reported submitting the ALPN `stpt` request and receiving an IANA ticket number. A decision is pending. The UDP service name `stpt` request has not been submitted. PK007 and W3 remain open.
+
 ## PL012 — technical review · 2026-12-26
 
-**Decision · 2026-12-26.** [Draft-117](../specs_en/PROTOCOL.md#iana-considerations) and [decision §74](../specs_en/DECISIONS.md) replace PK005. Request ALPN `stpt` and the UDP service name `stpt` only. No port number will be requested. Neither application has been submitted.
+**Decision · 2026-12-26.** [Draft-117](../specs_en/PROTOCOL.md#iana-considerations) and [decision §74](../specs_en/DECISIONS.md) replace PK005. Request ALPN `stpt` and the UDP service name `stpt` only. No port number will be requested.
 
 ### Why register the ALPN token?
 
@@ -39,7 +41,7 @@ Rechecking the CSVs linked below found no matching service name ignoring case, A
 
 1. [PL011](PL011_REVIEW.md). Verified both public references to draft-117 on 2026-12-27.
 2. PL012. Technical assessment adopted on 2026-12-26.
-3. [PL013](#pl013). Both drafts reviewed on 2026-12-27. Neither application has been submitted. PK007 and W3 remain open.
+3. [PL013](#pl013). Both drafts reviewed on 2026-12-27. PK007 and W3 remain open.
 
 ## Registry evidence
 
