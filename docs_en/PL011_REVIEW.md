@@ -17,6 +17,6 @@
 
 ## Before filing
 
-The documentation site follows main. Keep the full commit ID and the appropriate fragment in each application. For PL013, open each link without signing in, check the selected heading, and compare the raw file digest with the value above. If the registration text changes, review the new revision and update both references together. A historical copy of the application notes in the pinned tree predates this record.
+The documentation site follows main. Keep the full commit ID and the appropriate fragment in each application. For PL013, open each link without signing in, check the selected heading, and compare the raw file digest with the value above. For changes, check both references and apply the [IANA notification policy](PK005_IANA.md#when-to-notify-iana) to each request separately. A historical copy of the application notes in the pinned tree predates this record.
 
 The wire version remains `0xFF000001`. [PK007](PK005_IANA.md) tracks filing status. [W3](RELEASE_CRITERIA.md) and the [PL008 hold](PL008_DECISION.md) remain in effect.

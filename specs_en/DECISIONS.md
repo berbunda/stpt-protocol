@@ -587,3 +587,7 @@ Decided 2026-12-26. [Draft-117](PROTOCOL.md) supersedes §67 and the original UD
 # 76 PK007 application review (PL013)
 
 2026-12-27. [PL013](../docs_en/PK005_IANA.md#pl013) is complete. Use the shortened service description to fit the form. File the two applications separately. The PL008 hold and W3 requirements remain in effect.
+
+# 77 Notifying IANA of STPT changes
+
+2026-12-27. Apply the [PK007 policy](../docs_en/PK005_IANA.md#when-to-notify-iana) separately to ALPN and the UDP service name. Assess compatibility and registry accuracy. Ship urgent fixes without waiting for IANA.

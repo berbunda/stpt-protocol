@@ -2,6 +2,27 @@
 
 **Status as of 2026-12-27.** The applicant reported submitting the ALPN `stpt` request and receiving an IANA ticket number. A decision is pending. The UDP service name `stpt` request has not been submitted. PK007 and W3 remain open.
 
+## When to notify IANA
+
+This is STPT project policy. For each specification revision or security fix, the maintainer compares the change with the last submission or registry entry for **each identifier separately**. Neither patch size nor vulnerability severity determines whether to contact IANA.
+
+| Effect of the change | Action |
+|---|---|
+| Editorial correction, translation, or implementation fix that restores specified behavior, such as rejecting malformed CBOR | No notification if the registration and its reference remain accurate. |
+| New capability or revised HELLO negotiation | Check whether conforming peers can still negotiate safely under `stpt` and whether the cited text still describes the registered protocol. If both hold and the fields are unchanged, no notification is needed. |
+| The protocol name, ALPN bytes, service description, transport, contact or reference needs correction, or the cited text now directs implementers to unsafe behavior | Correct the affected draft or contact IANA as described below, even for a one-line change. |
+| Peers using the same ALPN could interpret the exchange incompatibly, or compatibility is uncertain | Consult IANA about the affected registration before reusing the identifier for the changed exchange. Assess whether a new identifier and a separate application are needed. |
+
+### How to handle a change
+
+1. **Before filing**, amend the draft and repeat the affected PL013 checks. **While pending**, the authorized contact replies in the existing IANA thread with the changed fields, rationale and compatibility impact. **After registration**, request an update to the affected entry through IANA and check the published result. A new draft number alone requires no new application.
+2. When replacing a reference, preserve the previous revision. Verify the new public commit, section anchor and digest as in [PL011](PL011_REVIEW.md). Supply both URLs and a short summary of the differences. Check both references even if only one request needs updating.
+3. Record the date, revision, affected identifier, compatibility assessment, decision and rationale in the change or release review. Track any correspondence and outcome separately. Keep private details and undisclosed findings out of public records.
+
+**Security fixes.** Ship urgent fixes and coordinate user advisories independently of IANA's response. If the registration is affected, contact IANA promptly with the minimum safe detail. For an embargoed issue, arrange a confidential channel before sharing sensitive information. A registry update does not replace a security advisory.
+
+Registry procedures and context are described in [RFC 7301 §6](https://www.rfc-editor.org/rfc/rfc7301.html#section-6), [RFC 9847 §16](https://www.rfc-editor.org/rfc/rfc9847.html#section-16) and [RFC 6335 §8](https://www.rfc-editor.org/rfc/rfc6335.html#section-8).
+
 ## PL012 — technical review · 2026-12-26
 
 **Decision · 2026-12-26.** [Draft-117](../specs_en/PROTOCOL.md#iana-considerations) and [decision §74](../specs_en/DECISIONS.md) replace PK005. Request ALPN `stpt` and the UDP service name `stpt` only. No port number will be requested.
