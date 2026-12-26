@@ -1,6 +1,6 @@
 # STPT Protocol Specification
 
-**Experimental draft-116 · 2026-12-23.** Independent specification for implementation and interoperability testing. This document does not establish an Internet Standard.
+**Experimental draft-117 · 2026-12-26.** Independent specification for implementation and interoperability testing. This document does not establish an Internet Standard.
 
 ## Abstract
 
@@ -28,7 +28,7 @@ The feature set below is frozen for candidate review. The active wire version re
 
 | Area | Included in 1.0 | Boundaries and failure behavior |
 |---|---|---|
-| Connection (§§0–8, 10–11, 13) | QUIC v1, TLS 1.3, deterministic CBOR framing, control stream, HELLO, version and capability negotiation, GREASE and Channel opening | No 0-RTT or QUIC datagrams. Default message limit 65535 bytes. No common version ends the Connection. Apply request, stream and Connection errors at the scope specified in §13. Proposed ALPN `stpt`. Configure the candidate port explicitly pending PK005. |
+| Connection (§§0–8, 10–11, 13) | QUIC v1, TLS 1.3, deterministic CBOR framing, control stream, HELLO, version and capability negotiation, GREASE and Channel opening | No 0-RTT or QUIC datagrams. Default message limit 65535 bytes. No common version ends the Connection. Apply request, stream and Connection errors at the scope specified in §13. Proposed ALPN `stpt`. Configure both UDP ports explicitly. There is no default. |
 | Baseline (§§6, 9) | Default X25519MLKEM768 with ML-DSA-65 Server proof | Both profiles require AES-256-GCM, ChaCha20-Poly1305 and AES-128-GCM traffic suite support. Preserve silent admission and the configured profile on retry and reconnect. |
 | Enhanced (§§6, 9) | Explicit SecP384r1MLKEM1024 with ML-DSA-87 Server proof | No fallback to baseline or classical-only exchange. |
 | Server trust (§9) | Raw public key by default, first contact, pins and signed rotation. Explicit organizational X.509 trust with revocation checks | Verify the profile-bound leaf in either mode. Reject failed verification before HELLO. Issuer signatures are distinct from Server proofs. |
@@ -193,9 +193,9 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 - Reason: 0-RTT data is replayable and lacks forward secrecy; saving one round trip does not justify it. A later version MAY allow it through a capability (§11).
 
 ## 6.6	Port
-- From draft-115, endpoints MUST NOT infer a missing UDP port. The explicit port rule for the 1.0 candidate below also applies to the draft. Specify 843 explicitly to retain the former destination.
-- The 1.0 candidate has no default port until a specification revision adopts an assignment. The Client and Server MUST support explicit configuration. For candidate operation, require an explicitly configured Server UDP port and Client destination port (1–65535). If absent, fail configuration before listening or connecting. Never probe an alternative port after failure.
-- [PK005](../docs_en/PK005_IANA.md) proposes one UDP User Port selected by IANA. The same port policy applies to either configured transport profile. Negotiated capabilities use the existing Connection. The destination port is part of the trust address (§9). A port number or a successful bind provides no proof of Server Identity.
+- STPT has no default UDP port. In both the draft and STPT 1.0, endpoints MUST NOT infer a missing port, including the former default 843.
+- The Client and Server MUST support explicit configuration. Require a Client destination port and a Server listening port (each 1–65535). Reject missing configuration before connecting or binding, respectively. Never probe an alternative port after failure.
+- Both transport profiles use this rule. [PK007](../docs_en/PK005_IANA.md) proposes the UDP service name `stpt` without a port assignment. The name supplies no port and triggers no discovery. Capabilities share the Connection. The destination port is part of the trust address (§9.7). A port number or successful bind provides no proof of Server Identity.
 
 ## 6.7  Transport and Server signature profiles (PB013, PI008)
 
@@ -373,10 +373,10 @@ The external destination port controls trust even when a gateway translates it t
 
 - For raw keys, consult only the exact destination entry. Apply §9.3 for a new address. Never copy, move or remove another address's pin implicitly. A proof for one address MUST NOT authorize another. Rotation or migration requires an existing pin at the target address.
 - For organizational trust, explicitly provision the §9.6 policy for the new address before connecting. Match the certificate against the original DNS name or IP alone. The port selects local policy and is excluded from DNS-ID and IP-ID comparisons. A missing required CA policy or conflict with a raw pin MUST fail closed without a TOFU prompt. Resolve changes of trust mode explicitly.
-- Preserve explicit ports when defaults change. Existing saved targets that relied on a previous default MUST retain the old effective port or require an explicit choice before reuse. Never reinterpret saved trust entries under a new default. If a later revision replaces the ALPN only, the address remains the same. Require the revised token and reverify the existing identity under the configured profile and trust mode.
+- Preserve explicitly configured ports across upgrades. For a saved target that used a former default, migration MUST record the verified old port explicitly or require an explicit choice before reuse. Never transfer trust to a different port automatically. If a later revision replaces the ALPN only, the address remains the same. Require the revised token and reverify the existing identity under the configured profile and trust mode.
 - Automatic reconnect and reattach MUST retain the original trust address, profile and trust mode and recheck trust. Changing destination requires an explicit new connection decision. Never redirect queued input, grants or pending requests to the new destination.
 
-See the [deployment and verification procedures](../docs_en/PL004_REVIEW.md). Registry disposition remains with PK005.
+See the [deployment and verification procedures](../docs_en/PL004_REVIEW.md). Registry disposition remains with PK007.
 
 # 10	HELLO and handshake sequence
 
@@ -2123,7 +2123,7 @@ The [W6 review](../docs_en/PL007_REVIEW.md) records the threat boundaries, indep
 
 # IANA Considerations
 
-These are proposals for [PK005](../docs_en/PK005_IANA.md). Neither entry has been assigned. The same identifiers serve both transport profiles. STPT negotiates wire versions in HELLO after TLS (§§5, 10–11).
+These are proposals for [PK007](../docs_en/PK005_IANA.md). Neither entry has been assigned. The same identifiers serve both transport profiles. STPT negotiates wire versions in HELLO after TLS (§§5, 10–11).
 
 ## TLS application-layer protocol negotiation
 
@@ -2139,11 +2139,11 @@ These are proposals for [PK005](../docs_en/PK005_IANA.md). Neither entry has bee
 |---|---|
 | Service name | `stpt` |
 | Transport | UDP only |
-| Port number | One User Port selected by IANA, no numerical preference |
+| Port number | None requested |
 | Description | Remote terminal access with persistent sessions over QUIC |
 | Reference | This specification, §§6.1–6.7 and 9.7 |
 
-Until a specification revision adopts an assignment, §6.6 requires explicit ports at both ends. The former draft default has no standing in this request. TCP forwarding uses existing STPT Connections and requires no TCP allocation.
+Request the service name only for UDP. STPT defines no DNS-SD TXT keys. Registration does not change the explicit port rule (§6.6). TCP forwarding uses existing STPT Connections and requires no TCP allocation.
 
 # Supporting material
 
@@ -2154,7 +2154,7 @@ The following dispositions are final for candidate scope. The specification rema
 | Sections | Candidate disposition |
 |---|---|
 | §§0–5 | Adopt the role, state and version rules. Keep the final version inactive until publication. |
-| §§6, 9 | Adopt both full-handshake profiles and both trust modes. Defer PSK resumption to preserve §9.5. See §§6.3 and 6.6 for provisional identifiers. Apply §9.7 on endpoint changes. Registration remains open under PK005. |
+| §§6, 9 | Adopt both full-handshake profiles and both trust modes. Defer PSK resumption to preserve §9.5. See §§6.3 and 6.6 for provisional identifiers. Apply §9.7 on endpoint changes. Registration remains open under PK007. |
 | §§7–8, 10–13 | Adopt framing, negotiation, authentication and scoped errors. Apply the envelope checks before service-specific validation. |
 | §§14–15 | Adopt terminal and Session semantics including independent Connection loss, exit delivery and explicit termination. |
 | §16 (PE001–PE005) | Adopt profile 1 under capability 1. Upload retention and download resume remain independently optional (§16.14). |
@@ -2338,3 +2338,4 @@ Each dependency applies within the scope of the profile or feature that uses it.
 - draft-114 (2026-12-19): Code 7 (CHANNEL_REJECTED) also covers control requests denied under §12.6. REQUEST_RESULT carries the request ID. The Connection stays open.
 - draft-115 (2026-12-23): removes implicit UDP 843 pending adoption of an IANA assignment (§6.6, PL010). No message format changes.
 - draft-116 (2026-12-23): adds an abstract, a worked example through reattachment, IANA considerations and classified references. Labels implementation notes and moves the PL002 review to supporting material. No wire or registration policy change.
+- draft-117 (2026-12-26): adopts explicit ports for STPT 1.0 and withdraws the proposed UDP number request (§6.6, PK007). ALPN and service name remain proposed. No wire format change.

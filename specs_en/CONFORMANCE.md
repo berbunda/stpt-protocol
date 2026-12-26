@@ -1,6 +1,6 @@
 # STPT conformance scenarios (PK003)
 
-This informative suite originated with draft-101 and now follows [draft-116](PROTOCOL.md), wire version `0xFF000001`. Section numbers refer to that specification. Under §0.2 conformance requires every applicable MUST and MUST NOT. These scenarios sample those obligations. Passing them alone establishes neither full conformance nor readiness for a final wire version.
+This informative suite originated with draft-101 and now follows [draft-117](PROTOCOL.md), wire version `0xFF000001`. Section numbers refer to that specification. Under §0.2 conformance requires every applicable MUST and MUST NOT. These scenarios sample those obligations. Passing them alone establishes neither full conformance nor readiness for a final wire version.
 
 ## Running and reporting
 

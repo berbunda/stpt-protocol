@@ -1,4 +1,6 @@
 # PL004 — deploying STPT across endpoint changes
+**2026-12-26 · draft-117.** [PK007](PK005_IANA.md) replaces PK005 for the next W3 review. Resolve ALPN and the UDP service name only. Keep explicit ports for both profiles. The earlier assessment below does not approve a release.
+
 
 Reviewed 2026-12-14 against draft-107. [Draft-108 §§6, 8–10 and 15.12](../specs_en/PROTOCOL.md) apply the [PK005 policy](PK005_IANA.md) to normal sessions, reconnects and key verification. The reconciliation is complete for the proposed values. [W3](RELEASE_CRITERIA.md) remains blocked on the two registry outcomes or a separately approved alternative. Recheck this document and the tests after either value changes.
 
@@ -83,4 +85,4 @@ For the CA variant, issue a temporary Server certificate for IP 127.0.0.1 with t
 
 The ALPN tests exercise rejection. The vendored rustls Client and Server handshake code checks for missing negotiation. The [PL007 review](PL007_REVIEW.md) subsequently found and corrected suppression of the post-admission alert and verified 0x0178 at the Client. Repeat the alert and verification-only probe checks on the frozen candidate.
 
-These results cover current draft behavior. An assigned default, a changed ALPN, translated deployments, missing-port rejection in candidate binaries and cross-platform upgrades still need candidate evidence. RL001 and RL004 must check CLI and configuration defaults, saved targets, Windows service settings, Debian package configuration and smoke tests, firewall guidance, upgrade and rollback. PL005–PL007 cover candidate scenarios, interoperability and security.
+These results cover current draft behavior. A changed ALPN, translated deployments, missing-port rejection in candidate binaries and cross-platform upgrades still need candidate evidence. RL001 and RL004 must check CLI and configuration defaults, saved targets, Windows service settings, Debian package configuration and smoke tests, firewall guidance, upgrade and rollback. PL005–PL007 cover candidate scenarios, interoperability and security.

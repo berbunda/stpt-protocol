@@ -74,7 +74,7 @@ Do not create differences for the sake of differences.
 - ✅ 2026-11-29 A Client may require X25519MLKEM768 on every handshake including automatic reattach (§6.2). Server signature requirements are configured independently.
 - ✅ 2026-12-12 PB011 supersedes the earlier key exchange policy. Every Connection requires X25519MLKEM768, including first contact and reconnect. PB012 requires silent rejection at the UDP layer, including during ClientHello reassembly.
 - ✅ 2026-10-11 Default port: dedicated UDP 843 (unassigned in the IANA registry; privileged, so not bindable by unprivileged local users). Sharing UDP 443 with HTTP/3 is not the default; the port is configurable (PROTOCOL.md §6.6).
-- ❓ 2026-12-14 IANA assignments remain open. See §67 for the selected ALPN and UDP application policy, superseding the draft-only port decision above.
+- ❓ 2026-12-26 See §74 for the current IANA requests under PK007. The previous default and §67 port proposal are superseded.
 - ❓ 2026-10-17 Reason phrase before authentication: §13.1 requires it empty, but `quinn` puts the TLS library's error text into the reason of the transport CONNECTION_CLOSE when a handshake fails (e.g. `invalid peer certificate: UnknownIssuer`, found with RB003; hard-coded in quinn-proto, both roles). Options: scope §13.1 to application closes, or wrap the QUIC crypto session in `stpt` to clear the text. ✅ 2026-10-17 §13.1 scoped to closes initiated by the STPT implementation; text the QUIC or TLS implementation adds on its own is outside the rule, SHOULD be suppressed where possible, and is diagnostics only for the receiver (draft-24). A wrapper of the quinn crypto session would clear only TLS errors, not quinn's other transport errors, so full suppression would need a patched quinn; `stpt` keeps quinn's text for now.
 
 # 6	Authentication and security
@@ -527,19 +527,19 @@ Decided 2026-12-14. The [W2 review](../docs_en/PL003_REVIEW.md) compares draft-1
 
 Use the §13.2 scope table for REQUEST_RESULT. Zero confirms success. Reject known codes belonging only to stream or Connection errors and preserve the INTERNAL_ERROR fallback for unknown codes. The review records a Client implementation gap for PL006 and RL002. No wire identifier or fixture changed. Repeat W2 on the frozen candidate.
 
-# 67 ALPN and UDP application policy (PK005)
+# 67 ALPN and UDP application policy (PK005) — superseded by §74
 
 Decided 2026-12-14. Keep `stpt` as the sole proposed ALPN for both profiles. Request the same service name and one UDP User Port without numerical preference. The [registry check and draft applications](../docs_en/PK005_IANA.md) record both procedures. The unassigned System Port 843 provides no portable identity guarantee and STPT needs no privileged port. Retain the current draft default only for compatibility. Require explicit ports in candidate deployments pending formal adoption.
 
 2026-12-23 (PL010). Draft-115 removes implicit UDP 843 pending adoption of an IANA assignment (§6.6, PL010). No message format changes. Both endpoints specify ports explicitly until adoption. A different port requires a fresh trust decision.
 
-This is a project decision on what to request. Neither application has been submitted. PK005 stays open for the registry outcomes or a documented W3 alternative. Reconcile approved values with trust and deployment in PL004 before final publication.
+Historical status. PK005 was superseded before either application was filed. See §74 for the current scope.
 
 # 68 Endpoint changes and verification probes (PL004)
 
 Decided 2026-12-14. Apply the provisional identifiers in §67 to both profiles and both trust modes. The [PL004 review](../docs_en/PL004_REVIEW.md) records deployment steps, tests and remaining release checks. Keep the public destination host and effective UDP port together through lookup, rotation, reconnect and configuration upgrades. Preserve the existing proof format. A port change creates another trust address even if the same key is served. A translated listener port, DNS resolution or path migration cannot change that address.
 
-Require ALPN verification on normal handshakes and identity probes. Only normal handshakes proceed to HELLO. Keep the certificate reference host separate from the port that selects organizational policy. An ALPN change alone cannot authorize a new identity. No registry result is assumed. W3 remains blocked until PK005 is resolved and the adopted values have been checked.
+Require ALPN verification on normal handshakes and identity probes. Only normal handshakes proceed to HELLO. Keep the certificate reference host separate from the port that selects organizational policy. An ALPN change alone cannot authorize a new identity. No registry result is assumed. W3 remains blocked until PK007 is resolved and the adopted values have been checked.
 # 69 Isolated version transition tests (PL005)
 
 Decided 2026-12-14. Preserve PK002 and PK003 at their original draft versions. Publish [candidate expectations](CONFORMANCE-1-candidate.md) and separate format 1 frames for proposed version 1. Restrict mixed support to controlled tests. A shared version list in a running process would let one role mask a mismatch in the other. Give each test peer its own enabled set and check both roles against explicit outcomes.
@@ -573,3 +573,9 @@ Keep PK005 open. Require corrected request error handling and an independent reg
 # 73 Specification presentation (PL015)
 
 2026-12-23. [Draft-116](PROTOCOL.md) follows [§1.9](../docs_en/RULES.md). The ordered example illustrates one successful exchange. The [vector set](VECTORS.md) still contains independent samples. Implementation notes describe particular builds. The numbered sections and Security Considerations govern behavior. The [IANA proposals](PROTOCOL.md#iana-considerations) preserve the pending PK005 decision. No change to wire versions, fields or port defaults.
+
+# 74 Explicit UDP ports and service name only (PK007)
+
+Decided 2026-12-26. [Draft-117](PROTOCOL.md) supersedes §67 and the original UDP 843 default. Operators already distribute the endpoint. First contact by hostname alone does not justify reserving a global number. Keep the explicit destination and listener ports in both profiles for 1.0, including after registration. Never infer a port from the service name. Changing the public port changes the trust address (§9.7).
+
+[PK007](../docs_en/PK005_IANA.md) replaces PK005. Seek ALPN `stpt` and the UDP service name `stpt` only. No port application was filed or refused. [W3](../docs_en/RELEASE_CRITERIA.md) still requires both identifier decisions and checks of explicit configuration. The PL008 hold continues.

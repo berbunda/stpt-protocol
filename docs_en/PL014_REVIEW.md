@@ -1,4 +1,6 @@
 # PL014 — independent implementation and IANA readiness
+**2026-12-26 update.** PL016 and PL012 addressed the findings below. [PK007](PK005_IANA.md) supersedes the earlier port proposal. PL011 and W3 remain open.
+
 
 2026-12-23 · [draft-115](../specs_en/PROTOCOL.md) · Documentation review complete. The core exchange can be traced through the specification. Resolve the publication issues below before PL011. PK005, W3 and the PL008 hold remain open.
 

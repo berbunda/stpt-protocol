@@ -1,6 +1,6 @@
 # Secure Terminal Processing Tools
 
-**Experimental · draft-116** &nbsp; [По-русски](ru.md)
+**Experimental · draft-117** &nbsp; [По-русски](ru.md)
 
 STPT carries remote terminals over QUIC. If the network drops, the Server can keep the Session alive. The Client can authenticate again and resume output from a saved position. STPT also supports file access, TCP forwarding and Session history.
 
@@ -13,9 +13,9 @@ Choose the same transport profile on both sides. Set the Server's listening port
 
 ## Which revision applies?
 
-[Draft-116](../specs_en/PROTOCOL.md) governs behavior if an older example disagrees. A document revision and a negotiated wire version are independent.
+[Draft-117](../specs_en/PROTOCOL.md) governs behavior if an older example disagrees. A document revision and a negotiated wire version are independent.
 
-| Material | Origin | Use with draft-116 |
+| Material | Origin | Use with draft-117 |
 | --- | --- | --- |
 | [Vectors](../specs_en/VECTORS.md) · [JSON](../specs_en/vectors.json) | draft-99 | Independent encoding examples for wire `0xFF000001`. Array order does not describe a handshake. |
 | [Conformance scenarios](../specs_en/CONFORMANCE.md) · [Requirement index](../docs_en/PL006_INDEX.md) | draft-101 | Test both profiles on the draft wire. Include the updates below. |
@@ -30,4 +30,4 @@ Apply these changes to both suites.
 
 ## Publication status
 
-Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PL012](../docs_en/PK005_IANA.md) recommends registering ALPN `stpt` and the UDP service name `stpt` without a port number. Draft-116 still proposes a User Port. Both endpoints require explicit ports. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).
+Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PK007](../docs_en/PK005_IANA.md) covers ALPN `stpt` and the UDP service name `stpt` only. STPT has no default port. Both endpoints require explicit ports even after registration. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).

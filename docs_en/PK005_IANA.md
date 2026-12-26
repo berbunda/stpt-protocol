@@ -1,8 +1,8 @@
-# PK005 — STPT transport identifiers
+# PK007 — STPT transport identifiers
 
 ## PL012 — technical review · 2026-12-26
 
-**Recommendation for PL013.** Register ALPN `stpt` and the UDP service name `stpt` without requesting a port number. A configured destination already works. The [draft-116 proposal](../specs_en/PROTOCOL.md#iana-considerations) still includes one User Port. This review changes neither the specification nor the release decision. No request has been submitted.
+**Decision · 2026-12-26.** [Draft-117](../specs_en/PROTOCOL.md#iana-considerations) and [decision §74](../specs_en/DECISIONS.md) replace PK005. Request ALPN `stpt` and the UDP service name `stpt` only. No port number will be requested. Neither application has been submitted.
 
 ### Why register the ALPN token?
 
@@ -16,36 +16,30 @@ Choose **Service name only**, **UDP**, name `stpt` on the [IANA form](https://ww
 |---|---|
 | Explicit port | An operator supplies the host and port together. Works today without discovery. Each Client needs that configuration. |
 | Dynamic port | The Client needs the current binding before it can connect. A fixed number in 49152–65535 cannot serve as a global assignment. |
-| DNS SRV | A record could advertise a target and port. Draft-116 defines no lookup, target selection or trust mapping for SRV. Operators would need to publish and maintain records. |
+| DNS SRV | A record could advertise a target and port. Draft-117 defines no lookup, target selection or trust mapping for SRV. Operators would need to publish and maintain records. |
 | Shared QUIC listener | An ALPN-aware front end could dispatch STPT. It requires coordination with the existing service and must preserve admission and identity checks. An unrelated service's assignment gives STPT no default. |
 | One UDP User Port | A common default would let a Client derive the destination from a hostname alone and simplify firewall rules. A single listener covers all profiles, versions and Channels. No privileged port or separate Client allocation is needed. |
 
-**Answer 7.** No unique number is requested. Distributing the endpoint with the Client configuration is sufficient for current deployments. Reconsider one IANA-selected User Port only if independently configured Clients need first contact by hostname alone and the alternatives above cannot meet that need.
+**Answer 7.** No port number is requested. Operators distribute the host and UDP port together. This works without service discovery or a shared listener.
 
-**Before filing.** If the project adopts this recommendation, reconcile the specification, application fields and W3 criteria before pinning the public reference. Record the no-default decision explicitly. A voluntary choice does not establish that registration was unavailable. Keep both ports explicit (§6.6), never probe 843, and review pins and rotation proofs for the new host and port (§9.7). [W3](RELEASE_CRITERIA.md) remains open.
+**Release impact.** [W3](RELEASE_CRITERIA.md) requires decisions for ALPN and the service name. Neither registration supplies a default port. Check missing and explicit ports under §6.6 and address-bound trust under §9.7.
 
 ## Original request and review history
 
-Decision and registry check on 2026-12-14. Both requests below are drafts. No submission, assignment or rejection is recorded. PK005 and release criterion [W3](RELEASE_CRITERIA.md) remain open.
-
-| Identifier | Current draft | Decision for 1.0 |
-|---|---|---|
-| TLS ALPN | `stpt` | Request the same four octets, independent of wire version. Keep the public release on hold pending disposition. |
-| Service name | No registered name | Request `stpt` for UDP only. |
-| Server port | Explicit UDP port | Request one IANA-selected User Port. Until adoption, configure the destination and listener explicitly in candidate tests. There is no implicit 1.0 port. |
+PK005 proposed one IANA-selected UDP User Port on 2026-12-14. The project cancelled that proposal before filing. The registry checks below are historical snapshots.
 
 ## PL010 — readiness on 2026-12-23
 
-**Not ready to file.** Keep ALPN `stpt` across both profiles and the UDP service name `stpt`. Request one User Port (1024–49151) and leave the preferred number blank on the [IANA form](https://www.iana.org/form/ports-services). No privileged bind is needed. From draft-115 and 0.7.33-23 both endpoints specify ports explicitly. Use `:843` to preserve an old destination. There is no port fallback or automatic trust transfer.
+Draft-115 and 0.7.33-23 removed implicit UDP 843. To keep an existing destination, specify its verified port explicitly. There is no port fallback or automatic trust transfer.
 
 Rechecking the CSVs linked below found no matching service name ignoring case, ALPN name or octets `73 74 70 74`. This snapshot reserves nothing. SHA-256 of the original downloads
 
 - ALPN (2026-12-01) `17657e7abe2e82dafe7761315f632aa2f8b6211bc91c2201aceb9133ce3cd646`
 - UDP / IANA (2026-12-17) `4247da705f2f415e1f3077a620b0870ba6483af462362e06c31ba40a003b5598`
 
-1. PL011. Both references follow a moving main branch. The local remote-tracking tree has `specs/` while the forms cite `specs_en/`. Publish the reviewed revision including the [IANA considerations](../specs_en/PROTOCOL.md#iana-considerations) and verify both commit-pinned links without authentication.
-2. PL012. Technical assessment completed on 2026-12-26. See the recommendation above.
-3. PL013. Verify references, assignee and contact details, consent and authority to file. Recheck both registries. Neither application has been submitted. PK005 and W3 remain open.
+1. PL011. Pin the reviewed specification and IANA considerations to an immutable public revision. Verify both links without authentication.
+2. PL012. Technical assessment adopted on 2026-12-26.
+3. PL013. Verify references, assignee and contact details, consent and authority to file. Recheck both registries. Neither application has been submitted. PK007 and W3 remain open.
 
 ## Registry evidence
 
@@ -53,7 +47,7 @@ The [IANA ALPN registry](https://www.iana.org/assignments/tls-extensiontype-valu
 
 In the [IANA service and port CSV](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv), a case-insensitive service-name lookup found no `stpt`. Checking both individual numbers and inclusive ranges put 843 within the unassigned block 834–846. These observations confer no reservation. Recheck both registries before submission and before release.
 
-Under [RFC 6335 §8.1.2](https://www.rfc-editor.org/rfc/rfc6335.html#section-8.1.2), a System Port requires IETF Review or IESG Approval and a reason a User Port cannot work. STPT authenticates the Server independently of local bind privileges. A User Port suffices. Request Expert Review for one UDP port in 1024–49151 with no numerical preference. Do not select an unassigned number or a fixed dynamic port as a global service identifier. See [RFC 7605 §7.7](https://www.rfc-editor.org/rfc/rfc7605.html#section-7.7).
+The service name is independent of port allocation. See [RFC 6335 §7](https://www.rfc-editor.org/rfc/rfc6335.html#section-7).
 
 ## ALPN application draft
 
@@ -70,7 +64,7 @@ STPT provides authenticated remote terminal access and persistent Sessions over 
 
 ## Service application draft
 
-Use the [service registration form](https://www.iana.org/form/ports-services) under the PL012 recommendation, subject to project approval.
+Select **Service name only** and **UDP** on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field blank.
 
 | Field | Proposed value |
 |---|---|
@@ -98,15 +92,11 @@ STPT (Secure Terminal Processing Tools) provides interactive terminal access to 
 4. **Versions.** HELLO selects a common wire version after TLS. No common version ends the Connection before authentication. Compatible versions share the listener and ALPN.
 5. **Transports.** UDP only. Forwarding TCP through a Channel needs no TCP allocation.
 6. **Security.** Both profiles require hybrid key exchange, Server authentication and fresh exporter-bound user authentication. Account and operation policy restrict access. No cleartext mode or early data.
-7. **Port.** No port requested under the [recommended option](#service-registration-and-question-7). The original alternative below requires a separate decision.
-8. **Development.** Experimental [draft-116](../specs_en/PROTOCOL.md), Rust Client and Server for Windows and Linux, [vectors](../specs_en/VECTORS.md) and [scenarios](../specs_en/CONFORMANCE.md). The deployed wire is `0xFF000001`. [PL006](PL006_REVIEW.md) exercised both roles on Windows loopback with isolated candidate wire 1, Baseline, a pinned raw key and method 4. A test peer implemented its own STPT exchange but shared transport and cryptographic components. [PL009](PL009_REVIEW.md) covered selected and inactive capabilities on Baseline. These results do not establish interoperability with a separate product or complete cross-platform coverage. Final approval is pending.
+7. **Port.** No number requested. Clients receive the destination port with the hostname. See the [alternatives](#service-registration-and-question-7).
+8. **Development.** Experimental [draft-117](../specs_en/PROTOCOL.md), Rust Client and Server for Windows and Linux, [vectors](../specs_en/VECTORS.md) and [scenarios](../specs_en/CONFORMANCE.md). The deployed wire is `0xFF000001`. [PL006](PL006_REVIEW.md) exercised both roles on Windows loopback with isolated candidate wire 1, Baseline, a pinned raw key and method 4. A test peer implemented its own STPT exchange but shared transport and cryptographic components. [PL009](PL009_REVIEW.md) covered selected and inactive capabilities on Baseline. These results do not establish interoperability with a separate product or complete cross-platform coverage. Final approval is pending.
 9. **SCTP assignment.** None requested.
 10. **SCTP features.** Not applicable.
 11. **Distinction.** STPT multiplexes authenticated Channels and can resume a retained Session across Connections using its own framing. It requires neither SSH nor HTTP.
-
-## Original port option for comparison
-
-Only if the project retains the draft-116 request, select **Port number and service name** and leave the preferred number blank. For question 7 use the hostname-only rationale above and document actual deployment requirements before filing.
 
 ## Submission and release record
 

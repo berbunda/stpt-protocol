@@ -1,6 +1,6 @@
 # STPT protocol test vectors
 
-[vectors.json](vectors.json) format 1 originated with draft-99 and applies to [draft-116](PROTOCOL.md)
+[vectors.json](vectors.json) format 1 originated with draft-99 and applies to [draft-117](PROTOCOL.md)
 for wire version `0xFF000001`. Each example stands alone. Array order does
 not prescribe a live exchange. The bytes exclude QUIC packets and TLS.
 
