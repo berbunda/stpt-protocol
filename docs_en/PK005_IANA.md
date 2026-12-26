@@ -39,7 +39,7 @@ Rechecking the CSVs linked below found no matching service name ignoring case, A
 
 1. [PL011](PL011_REVIEW.md). Verified both public references to draft-117 on 2026-12-27.
 2. PL012. Technical assessment adopted on 2026-12-26.
-3. PL013. Verify references, assignee and contact details, consent and authority to file. Recheck both registries. Neither application has been submitted. PK007 and W3 remain open.
+3. [PL013](#pl013). Both drafts reviewed on 2026-12-27. Neither application has been submitted. PK007 and W3 remain open.
 
 ## Registry evidence
 
@@ -51,11 +51,12 @@ The service name is independent of port allocation. See [RFC 6335 §7](https://w
 
 ## ALPN application draft
 
-Use the [general protocol registration form](https://www.iana.org/form/protocol-assignment).
+Use the [general protocol registration form](https://www.iana.org/form/protocol-assignment). Use Request for the assignment type and Registry for the registry name. Use the paragraph below the table for the justification. In Additional Information include Protocol, Identification Sequence and the full Reference URL with its fragment.
 
 | Field | Proposed value |
 |---|---|
 | Request | Register one TLS Application-Layer Protocol Negotiation (ALPN) Protocol ID |
+| Registry | TLS Application-Layer Protocol Negotiation (ALPN) Protocol IDs |
 | Protocol | STPT (Secure Terminal Processing Tools) |
 | Identification Sequence | `0x73 0x74 0x70 0x74` (ASCII `stpt`, case-sensitive, no terminator or length byte) |
 | Reference | [STPT draft-117 — TLS ALPN](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md#tls-application-layer-protocol-negotiation), §6.3 |
@@ -64,13 +65,13 @@ STPT provides authenticated remote terminal access and persistent Sessions over 
 
 ## Service application draft
 
-Select **Service name only** and **UDP** on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field blank.
+Select **Service name only** and **UDP** on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field blank.Leave the DCCP Service Code blank as well. Include the full URL with its fragment and the technical description with all four steps in Reference. Copy answers 1–11 into the corresponding usage fields.
 
 | Field | Proposed value |
 |---|---|
 | Service name | `stpt` |
 | Defined TXT keys | None. STPT defines no DNS-SD TXT keys. |
-| Description | Secure remote terminal access with persistent sessions over QUIC |
+| Description | Secure remote terminal over QUIC |
 | Transport | UDP only |
 | Port | None requested |
 | Reference | [STPT draft-117 — UDP service name](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md#service-name-and-transport-protocol-port-number), §§6.6, 9.7 |
@@ -98,9 +99,24 @@ STPT (Secure Terminal Processing Tools) provides interactive terminal access to 
 10. **SCTP features.** Not applicable.
 11. **Distinction.** STPT multiplexes authenticated Channels and can resume a retained Session across Connections using its own framing. It requires neither SSH nor HTTP.
 
+## PL013
+
+**Pre-filing review · 2026-12-27.** Checked both drafts against the IANA forms. For ALPN we verified the four octets, justification and reference. For the service name we checked UDP without a port, the TXT declaration, the exchange description and all 11 usage answers. We shortened Description to 32 characters to fit the 40-character limit.
+
+Both [PL011 references](PL011_REVIEW.md) returned HTTP 200 without sign-in. We verified both anchors and the SHA-256 of the draft-117 source. All 22 files checked matched the pinned revision.
+
+We checked the CSVs linked above again. No ALPN record matched STPT or the sequence `73 74 70 74`. No service name matched `stpt` exactly across any transport, ignoring case. These checks reserve neither value.
+
+| Registry | Records | CSV SHA-256 |
+|---|---:|---|
+| ALPN | 60 | `17657e7abe2e82dafe7761315f632aa2f8b6211bc91c2201aceb9133ce3cd646` |
+| Service Names and Port Numbers | 14553 | `08e85b238aa44e45ebff71b075ed81b07831682d620287fea6e50562580118a8` |
+
+The applicant supplied a full name and email address for all three roles on both forms (Change Controller or Assignee, contact and submitter). The applicant confirmed authority, consent to public contact listing and willingness to accept the ICANN terms at filing. Personal details are omitted. IANA email verification is pending. This review does not authorize submission.
+
 ## Submission and release record
 
-Before filing, obtain the assignee and authorized contact names and email addresses, consent to the applicable IANA terms and authorization to submit. Recheck the [pinned references](PL011_REVIEW.md) during PL013. Keep private contact details out of this file.
+Recheck the registries and PL011 references immediately before filing. The applicant enters contact details and the email verification code directly in the IANA form and accepts the ICANN terms for each request.
 
 Record each request reference, disposition, date and public registry link independently. If a value differs from the request, review it before adoption. If registration is unavailable, document a separate deployable alternative under W3. A pending request cannot pass W3.
 

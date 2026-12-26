@@ -583,3 +583,7 @@ Decided 2026-12-26. [Draft-117](PROTOCOL.md) supersedes §67 and the original UD
 # 75 Public references for PK007 (PL011)
 
 2026-12-27. Use the same English draft-117 revision for ALPN and the UDP service name. [PL011](../docs_en/PL011_REVIEW.md) records the commit, references and checks. The publication fixes the reference for review. It does not activate wire version 1 or assign a port.
+
+# 76 PK007 application review (PL013)
+
+2026-12-27. [PL013](../docs_en/PK005_IANA.md#pl013) is complete. Use the shortened service description to fit the form. Both applications await separate filing. The PL008 hold and W3 requirements remain in effect.
