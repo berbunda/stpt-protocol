@@ -30,4 +30,4 @@ Apply these changes to both suites.
 
 ## Publication status
 
-Version 1 remains [on hold](../docs_en/PL008_DECISION.md). The [IANA proposals](../docs_en/PK005_IANA.md) cover ALPN `stpt` and one UDP User Port. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).
+Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PL012](../docs_en/PK005_IANA.md) recommends registering ALPN `stpt` and the UDP service name `stpt` without a port number. Draft-116 still proposes a User Port. Both endpoints require explicit ports. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).

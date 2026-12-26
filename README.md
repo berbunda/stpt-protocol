@@ -12,7 +12,7 @@ Secure Terminal Processing Tools (STPT) provides authenticated remote terminal a
 
 The [STPT 1.0 candidate scope](specs_en/PROTOCOL.md#scope-for-stpt-10-pl001) covers both transport profiles and six optional capabilities. The [release criteria](docs_en/RELEASE_CRITERIA.md) distinguish final wire publication from program release. The [PL002 review](specs_en/PROTOCOL.md#section-review-for-stpt-10-pl002) requires a full TLS handshake on reconnect and preserves Session reattach. The current wire version remains draft `0xFF000001`.
 
-[PK005](docs_en/PK005_IANA.md) proposes ALPN `stpt` and one IANA-selected UDP User Port. From draft-115 both endpoints require explicit ports pending adoption. Earlier software inferred UDP 843. Follow the [deployment and trust procedures](docs_en/PL004_REVIEW.md) before changing a destination. Neither assignment has been granted.
+[PL012](docs_en/PK005_IANA.md) recommends ALPN `stpt` and the UDP service name `stpt` without an assigned number. The draft-116 proposal for a User Port remains under review. From draft-115 both endpoints require explicit ports pending adoption. Earlier software inferred UDP 843. Follow the [deployment and trust procedures](docs_en/PL004_REVIEW.md) before changing a destination. Neither assignment has been granted.
 
 [Conformance scenarios](specs_en/CONFORMANCE.md) cover Client and Server behavior, observable outcomes and reporting for the core protocol and all six capabilities.
 

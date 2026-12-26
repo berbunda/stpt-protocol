@@ -1,5 +1,31 @@
 # PK005 — STPT transport identifiers
 
+## PL012 — technical review · 2026-12-26
+
+**Recommendation for PL013.** Register ALPN `stpt` and the UDP service name `stpt` without requesting a port number. A configured destination already works. The [draft-116 proposal](../specs_en/PROTOCOL.md#iana-considerations) still includes one User Port. This review changes neither the specification nor the release decision. No request has been submitted.
+
+### Why register the ALPN token?
+
+A UDP destination routes packets to a listener. It cannot tell the TLS stack which application will parse the first stream. STPT expects its own HELLO and CBOR framing. Selecting HTTP/3 would promise a different stream format. The four lowercase ASCII octets identify the protocol by its short name. Including a profile or wire revision would duplicate choices made locally or in HELLO. Both profiles, trust modes and reconnects use the same token. After admission, failure to agree on ALPN closes QUIC with `0x0178` before HELLO, with no fallback (§6.3).
+
+### Service registration and question 7
+
+Choose **Service name only**, **UDP**, name `stpt` on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field empty. For **Defined TXT keys** enter “None. STPT defines no DNS-SD TXT keys.” A registered name gives operators a common service label independent of the local port. It neither supplies a default number nor enables automatic discovery. See [RFC 6335 §7](https://www.rfc-editor.org/rfc/rfc6335.html#section-7) and [RFC 7605 §§7.1–7.2](https://www.rfc-editor.org/rfc/rfc7605.html#section-7.1).
+
+| Option | Effect on first contact |
+|---|---|
+| Explicit port | An operator supplies the host and port together. Works today without discovery. Each Client needs that configuration. |
+| Dynamic port | The Client needs the current binding before it can connect. A fixed number in 49152–65535 cannot serve as a global assignment. |
+| DNS SRV | A record could advertise a target and port. Draft-116 defines no lookup, target selection or trust mapping for SRV. Operators would need to publish and maintain records. |
+| Shared QUIC listener | An ALPN-aware front end could dispatch STPT. It requires coordination with the existing service and must preserve admission and identity checks. An unrelated service's assignment gives STPT no default. |
+| One UDP User Port | A common default would let a Client derive the destination from a hostname alone and simplify firewall rules. A single listener covers all profiles, versions and Channels. No privileged port or separate Client allocation is needed. |
+
+**Answer 7.** No unique number is requested. Distributing the endpoint with the Client configuration is sufficient for current deployments. Reconsider one IANA-selected User Port only if independently configured Clients need first contact by hostname alone and the alternatives above cannot meet that need.
+
+**Before filing.** If the project adopts this recommendation, reconcile the specification, application fields and W3 criteria before pinning the public reference. Record the no-default decision explicitly. A voluntary choice does not establish that registration was unavailable. Keep both ports explicit (§6.6), never probe 843, and review pins and rotation proofs for the new host and port (§9.7). [W3](RELEASE_CRITERIA.md) remains open.
+
+## Original request and review history
+
 Decision and registry check on 2026-12-14. Both requests below are drafts. No submission, assignment or rejection is recorded. PK005 and release criterion [W3](RELEASE_CRITERIA.md) remain open.
 
 | Identifier | Current draft | Decision for 1.0 |
@@ -18,7 +44,7 @@ Rechecking the CSVs linked below found no matching service name ignoring case, A
 - UDP / IANA (2026-12-17) `4247da705f2f415e1f3077a620b0870ba6483af462362e06c31ba40a003b5598`
 
 1. PL011. Both references follow a moving main branch. The local remote-tracking tree has `specs/` while the forms cite `specs_en/`. Publish the reviewed revision including the [IANA considerations](../specs_en/PROTOCOL.md#iana-considerations) and verify both commit-pinned links without authentication.
-2. PL012. For question 7 justify a predictable first connection from a hostname alone. Explicit configuration works but requires distributing the port to each Client. Compare DNS SRV, a dynamic port and a shared QUIC endpoint. For question 8 describe implementation maturity and the scope of independent testing accurately.
+2. PL012. Technical assessment completed on 2026-12-26. See the recommendation above.
 3. PL013. Verify references, assignee and contact details, consent and authority to file. Recheck both registries. Neither application has been submitted. PK005 and W3 remain open.
 
 ## Registry evidence
@@ -36,36 +62,51 @@ Use the [general protocol registration form](https://www.iana.org/form/protocol-
 | Field | Proposed value |
 |---|---|
 | Request | Register one TLS Application-Layer Protocol Negotiation (ALPN) Protocol ID |
-| Protocol | STPT |
+| Protocol | STPT (Secure Terminal Processing Tools) |
 | Identification Sequence | `0x73 0x74 0x70 0x74` (ASCII `stpt`, case-sensitive, no terminator or length byte) |
 | Reference | [STPT Protocol Specification](https://github.com/berbunda/stpt-protocol/blob/main/specs_en/PROTOCOL.md), §§5–7, 10–11 |
 
 STPT provides authenticated remote terminal access and persistent Sessions over QUIC v1. The endpoints need to select STPT during TLS before interpreting any application stream. Both transport profiles use the same identifier. The Client offers only this protocol. The Server selects it when supported. A mismatch prevents STPT application traffic. The protected HELLO exchange negotiates the wire version and optional capabilities after Server verification.
 
-## Service and port application draft
+## Service application draft
 
-Use the [service name and User Port form](https://www.iana.org/form/ports-services). Request both a name and a number.
+Use the [service registration form](https://www.iana.org/form/ports-services) under the PL012 recommendation, subject to project approval.
 
 | Field | Proposed value |
 |---|---|
 | Service name | `stpt` |
+| Defined TXT keys | None. STPT defines no DNS-SD TXT keys. |
 | Description | Secure remote terminal access with persistent sessions over QUIC |
 | Transport | UDP only |
-| Port | One User Port selected by IANA |
+| Port | None requested |
 | Reference | [STPT Protocol Specification](https://github.com/berbunda/stpt-protocol/blob/main/specs_en/PROTOCOL.md), §§3, 6–15 |
 
-The Client initiates a unicast QUIC connection to a configured Server. A bidirectional control stream carries length-prefixed CBOR messages for negotiation, user authentication and Session control. Other bidirectional streams carry terminal input and output and optional services. A new authenticated Connection can reattach to an authorized retained Session.
+## Technical description for the service form
 
-| Form topic | Technical response |
-|---|---|
-| 1, 3. Discovery | No broadcast, multicast or host discovery. The listener carries the actual interactive service. |
-| 2. UDP traffic | All application bytes use reliable QUIC streams. QUIC supplies congestion control, loss recovery, flow control, address validation, anti-amplification and path size handling. STPT bounds message sizes, concurrent work and idle or stalled exchanges. Optional terminal pacing remains subject to QUIC backpressure. No independent UDP data path. See [RFC 8085 §3](https://www.rfc-editor.org/rfc/rfc8085.html#section-3), [RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html) and [RFC 9002 §7](https://www.rfc-editor.org/rfc/rfc9002.html#section-7). |
-| 4. Versioning | The same listener and ALPN serve compatible HELLO formats. The Client offers versions and capabilities inside TLS. The Server selects a common version or closes. |
-| 5, 9, 10. Other transports | No TCP or SCTP assignment requested. Forwarded TCP connections are application operations inside STPT. |
-| 6. Security | QUIC with TLS 1.3, hybrid key exchange, authenticated Server identity, no early data and fresh exporter-bound user authentication. Account and operation policy apply after authentication. No cleartext alternative. |
-| 7. Need for a port | Independently configured Clients need a predictable first destination from a hostname alone. A dynamic listener requires prior endpoint distribution. STPT defines no discovery exchange. A dedicated assignment supports independent listeners and firewall configuration without requiring a shared QUIC front end or reusing another service's port. Explicit overrides remain possible. |
-| 8. Development | Public draft, implemented in Rust for Windows and Linux, with published test vectors and conformance scenarios. Final wire approval and independent interoperability assessment remain outstanding. |
-| 11. Distinction | Native STPT framing, authentication, multiplexing and Session reattachment are independent of SSH and HTTP. No HTTP or SSH endpoint is required. |
+STPT (Secure Terminal Processing Tools) provides interactive terminal access to a unicast Server over QUIC v1 and TLS 1.3. Each bidirectional stream carries frames. A QUIC variable-length integer gives the byte length of one deterministic CBOR array `[type, body]`. The type is unsigned and the body is a map with integer keys. The receiver checks the length before buffering. Terminal bytes travel inside messages.
+
+1. The Client connects to the configured UDP endpoint, negotiates ALPN `stpt` and verifies the Server identity.
+2. On stream 0, CLIENT_HELLO and SERVER_HELLO negotiate the wire version and capabilities. AUTH_REQUEST and AUTH_RESULT authenticate the user.
+3. On a new bidirectional stream the Client sends CHANNEL_OPEN for a terminal. TERMINAL_ATTACHED identifies the Session and Attachment. The peers exchange input and output.
+4. After loss the Client repeats the handshake, negotiation and authentication. It can request a retained Session by ID and output offset. Subject to authorization and retained data, replay precedes live output.
+
+### Usage questions
+
+1. **Addressing.** The listener uses unicast. No broadcast, multicast or IP anycast is required or specified. Reattachment needs the Server retaining the Session. TCP forwarding destinations are separate from this listener.
+2. **UDP traffic.** All Channels share QUIC congestion control on the path. Loss detection uses acknowledgements and timers. Congestion reduces the sending window. QUIC recovers lost stream data within the sending budget, limits outstanding data by stream and Connection credit, respects path datagram size and limits amplification before address validation. STPT splits bulk transfers into bounded messages (default limit 65,535 bytes). Recommended defaults include 10 seconds for HELLO and 60 seconds for authentication and idle timeout. Optional terminal pacing cannot bypass QUIC. There is no separate UDP data stream. See [RFC 8085 §3](https://www.rfc-editor.org/rfc/rfc8085.html#section-3), [RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html) and [RFC 9002 §§6–7](https://www.rfc-editor.org/rfc/rfc9002.html#section-6).
+3. **Discovery.** The listener carries the interactive service itself. There is no discovery exchange.
+4. **Versions.** HELLO selects a common wire version after TLS. No common version ends the Connection before authentication. Compatible versions share the listener and ALPN.
+5. **Transports.** UDP only. Forwarding TCP through a Channel needs no TCP allocation.
+6. **Security.** Both profiles require hybrid key exchange, Server authentication and fresh exporter-bound user authentication. Account and operation policy restrict access. No cleartext mode or early data.
+7. **Port.** No port requested under the [recommended option](#service-registration-and-question-7). The original alternative below requires a separate decision.
+8. **Development.** Experimental [draft-116](../specs_en/PROTOCOL.md), Rust Client and Server for Windows and Linux, [vectors](../specs_en/VECTORS.md) and [scenarios](../specs_en/CONFORMANCE.md). The deployed wire is `0xFF000001`. [PL006](PL006_REVIEW.md) exercised both roles on Windows loopback with isolated candidate wire 1, Baseline, a pinned raw key and method 4. A test peer implemented its own STPT exchange but shared transport and cryptographic components. [PL009](PL009_REVIEW.md) covered selected and inactive capabilities on Baseline. These results do not establish interoperability with a separate product or complete cross-platform coverage. Final approval is pending.
+9. **SCTP assignment.** None requested.
+10. **SCTP features.** Not applicable.
+11. **Distinction.** STPT multiplexes authenticated Channels and can resume a retained Session across Connections using its own framing. It requires neither SSH nor HTTP.
+
+## Original port option for comparison
+
+Only if the project retains the draft-116 request, select **Port number and service name** and leave the preferred number blank. For question 7 use the hostname-only rationale above and document actual deployment requirements before filing.
 
 ## Submission and release record
 
