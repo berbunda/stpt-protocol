@@ -37,7 +37,7 @@ Rechecking the CSVs linked below found no matching service name ignoring case, A
 - ALPN (2026-12-01) `17657e7abe2e82dafe7761315f632aa2f8b6211bc91c2201aceb9133ce3cd646`
 - UDP / IANA (2026-12-17) `4247da705f2f415e1f3077a620b0870ba6483af462362e06c31ba40a003b5598`
 
-1. PL011. Pin the reviewed specification and IANA considerations to an immutable public revision. Verify both links without authentication.
+1. [PL011](PL011_REVIEW.md). Verified both public references to draft-117 on 2026-12-27.
 2. PL012. Technical assessment adopted on 2026-12-26.
 3. PL013. Verify references, assignee and contact details, consent and authority to file. Recheck both registries. Neither application has been submitted. PK007 and W3 remain open.
 
@@ -58,7 +58,7 @@ Use the [general protocol registration form](https://www.iana.org/form/protocol-
 | Request | Register one TLS Application-Layer Protocol Negotiation (ALPN) Protocol ID |
 | Protocol | STPT (Secure Terminal Processing Tools) |
 | Identification Sequence | `0x73 0x74 0x70 0x74` (ASCII `stpt`, case-sensitive, no terminator or length byte) |
-| Reference | [STPT Protocol Specification](https://github.com/berbunda/stpt-protocol/blob/main/specs_en/PROTOCOL.md), §§5–7, 10–11 |
+| Reference | [STPT draft-117 — TLS ALPN](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md#tls-application-layer-protocol-negotiation), §6.3 |
 
 STPT provides authenticated remote terminal access and persistent Sessions over QUIC v1. The endpoints need to select STPT during TLS before interpreting any application stream. Both transport profiles use the same identifier. The Client offers only this protocol. The Server selects it when supported. A mismatch prevents STPT application traffic. The protected HELLO exchange negotiates the wire version and optional capabilities after Server verification.
 
@@ -73,7 +73,7 @@ Select **Service name only** and **UDP** on the [IANA form](https://www.iana.org
 | Description | Secure remote terminal access with persistent sessions over QUIC |
 | Transport | UDP only |
 | Port | None requested |
-| Reference | [STPT Protocol Specification](https://github.com/berbunda/stpt-protocol/blob/main/specs_en/PROTOCOL.md), §§3, 6–15 |
+| Reference | [STPT draft-117 — UDP service name](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md#service-name-and-transport-protocol-port-number), §§6.6, 9.7 |
 
 ## Technical description for the service form
 
@@ -100,7 +100,7 @@ STPT (Secure Terminal Processing Tools) provides interactive terminal access to 
 
 ## Submission and release record
 
-Before filing, obtain the assignee and authorized contact names and email addresses, consent to the applicable IANA terms and authorization to submit. Supply a publicly accessible, revision-pinned specification link matching the request. The repository links above track the main branch. Keep private contact details out of this file.
+Before filing, obtain the assignee and authorized contact names and email addresses, consent to the applicable IANA terms and authorization to submit. Recheck the [pinned references](PL011_REVIEW.md) during PL013. Keep private contact details out of this file.
 
 Record each request reference, disposition, date and public registry link independently. If a value differs from the request, review it before adoption. If registration is unavailable, document a separate deployable alternative under W3. A pending request cannot pass W3.
 

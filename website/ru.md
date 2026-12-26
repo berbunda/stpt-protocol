@@ -31,3 +31,5 @@ STPT обеспечивает удалённый доступ к термина�
 ## Статус публикации
 
 Выпуск версии 1 [приостановлен](../docs_ru/PL008_DECISION-RU.md). [PK007](../docs_ru/PK005_IANA-RU.md) охватывает только ALPN `stpt` и имя службы UDP `stpt`. Порта по умолчанию нет. Даже после регистрации обе стороны задают порты явно. См. [критерии выпуска](../docs_ru/RELEASE_CRITERIA-RU.md) и [дорожную карту](../docs_ru/ROADMAP-RU.md).
+
+[Закреплённая draft-117 для IANA](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md) · [Ссылки и результаты проверки](../docs_ru/PL011_REVIEW-RU.md)

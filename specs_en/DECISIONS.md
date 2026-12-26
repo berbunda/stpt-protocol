@@ -579,3 +579,7 @@ Keep PK005 open. Require corrected request error handling and an independent reg
 Decided 2026-12-26. [Draft-117](PROTOCOL.md) supersedes §67 and the original UDP 843 default. Operators already distribute the endpoint. First contact by hostname alone does not justify reserving a global number. Keep the explicit destination and listener ports in both profiles for 1.0, including after registration. Never infer a port from the service name. Changing the public port changes the trust address (§9.7).
 
 [PK007](../docs_en/PK005_IANA.md) replaces PK005. Seek ALPN `stpt` and the UDP service name `stpt` only. No port application was filed or refused. [W3](../docs_en/RELEASE_CRITERIA.md) still requires both identifier decisions and checks of explicit configuration. The PL008 hold continues.
+
+# 75 Public references for PK007 (PL011)
+
+2026-12-27. Use the same English draft-117 revision for ALPN and the UDP service name. [PL011](../docs_en/PL011_REVIEW.md) records the commit, references and checks. The publication fixes the reference for review. It does not activate wire version 1 or assign a port.

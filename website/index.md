@@ -31,3 +31,5 @@ Apply these changes to both suites.
 ## Publication status
 
 Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PK007](../docs_en/PK005_IANA.md) covers ALPN `stpt` and the UDP service name `stpt` only. STPT has no default port. Both endpoints require explicit ports even after registration. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).
+
+[Pinned draft-117 for IANA](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md) · [References and verification](../docs_en/PL011_REVIEW.md)

@@ -112,7 +112,7 @@ Use the [wire release criteria](RELEASE_CRITERIA.md) to assess a frozen candidat
 - [x] PL009  verify selected use and inactive handling for capabilities 1–6 with role-specific effects and [candidate evidence](PL008_DECISION.md#finding-2--feature-evidence) ([W5](PL009_REVIEW.md)) ➕ 2026-12-14 ✅ 2026-12-20
 
 - [x] PL010  assess [IANA registration readiness](PK005_IANA.md) and identify open issues affecting the proposed identifiers ➕ 2026-12-17 ✅ 2026-12-23
-- [ ] PL011  publish a stable, revision-pinned public specification for both IANA applications ➕ 2026-12-17
+- [x] PL011  publish a stable, revision-pinned public specification for both IANA applications ➕ 2026-12-17 ✅ 2026-12-27 · [draft-117](PL011_REVIEW.md)
 - [x] PL012  prepare the technical overview and justify the ALPN token and one UDP User Port ➕ 2026-12-17 ✅ 2026-12-26 · [Technical assessment](PK005_IANA.md)
 - [ ] PL013  review both application drafts, references, contact details and submission authority before PK007 filing ➕ 2026-12-17
 - [x] PL014  review the specification for gaps affecting independent implementation and IANA registration ([PL014 review](PL014_REVIEW.md)) ➕ 2026-12-23 ✅ 2026-12-23
