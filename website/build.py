@@ -7,12 +7,14 @@ import sys
 import tempfile
 
 from check import check
+from guide import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 GITHUB = "https://github.com/berbunda/stpt-protocol/blob/main/"
 
 
 def stage(target):
+    shutil.copyfile(ROOT / "website/identifiers.css", target / "identifiers.css")
     for name in ("index.md", "ru.md"):
         text = (ROOT / "website" / name).read_text(encoding="utf-8")
         (target / name).write_text(text.replace("](../", "]("), encoding="utf-8")
@@ -29,6 +31,8 @@ def stage(target):
                 text = re.sub(r"\]\((?:\.\./docs_en/)?(check_pl00[36]\.py)\)",
                               rf"]({GITHUB}docs_en/\1)", text)
                 text = text.replace("](../website/", "](../")
+                text = re.sub(r"\[([WA]\d)\]\(([^()]*RELEASE_CRITERIA(?:-RU)?\.md)\)",
+                              r"[\1](\2#\1)", text)
                 out.write_text(text, encoding="utf-8")
 
 
@@ -37,6 +41,8 @@ if __name__ == "__main__":
         source = Path(tmp) / "site-source"
         source.mkdir()
         stage(source)
+        if generate(source, False) != generate(source, True):
+            raise ValueError("English and Russian identifier sets differ")
         config = Path(tmp) / "zensical.toml"
         shutil.copyfile(ROOT / "zensical.toml", config)
         subprocess.run([sys.executable, "-m", "zensical", "build", "--clean",

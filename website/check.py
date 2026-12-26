@@ -23,7 +23,8 @@ class Links(HTMLParser):
 
 def check(site):
     pages = {path: Links(path) for path in site.rglob("*.html") if path.name != "404.html"}
-    for required in ("index.html", "ru/index.html", "specs_en/PROTOCOL/index.html",
+    for required in ("index.html", "ru/index.html", "identifiers/index.html",
+                     "identifiers-ru/index.html", "specs_en/PROTOCOL/index.html",
                      "specs_ru/PROTOCOL-RU/index.html"):
         if site / required not in pages:
             raise SystemExit(f"Missing page {required}")

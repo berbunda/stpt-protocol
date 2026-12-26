@@ -1,0 +1,8 @@
+/* Keep linked entries visible below the sticky navigation in either palette. */
+.md-typeset :is(a, span)[id]:target {
+  scroll-margin-top: 7rem;
+}
+.md-typeset :is(tr, li, p):has(> a[id]:target, > td > :target) {
+  background-color: color-mix(in srgb, var(--md-accent-fg-color) 13%, transparent);
+  box-shadow: inset 3px 0 var(--md-accent-fg-color);
+}

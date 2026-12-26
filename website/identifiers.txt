@@ -1,0 +1,63 @@
+W1 | Scope and deferred features | Состав версии и отложенные возможности
+W2 | Message schema and assigned values | Схема сообщений и назначенные значения
+W3 | ALPN, UDP service name and explicit ports | ALPN, имя службы UDP и явная настройка портов
+W4 | Version negotiation and error handling | Согласование версий и обработка ошибок
+W5 | Interoperability and evidence for each requirement | Совместимость и подтверждение выполнения требований
+W6 | Threat model and security review | Модель угроз и проверка безопасности
+A1 | Binary, settings and packaging match the specification | Соответствие программы, настроек и пакетов спецификации
+A2 | Client and Server tests across platforms and profiles | Проверка Клиента и Сервера на разных платформах и профилях
+A3 | Failure handling and recovery | Обработка сбоев и восстановление
+A4 | Installation, upgrade, migration and rollback | Установка, обновление, миграция и откат
+A5 | Reproducible builds and release signatures | Воспроизводимость сборок и подписи релиза
+G1 | Server support for Encrypted ClientHello | Поддержка Encrypted ClientHello на Сервере
+G2 | Windows terminal Server (resolved) | Терминальный Сервер Windows (снято)
+G3 | Windows file service (resolved) | Файловая служба Windows (снято)
+G4 | Linux directory mounts and FUSE | Монтирование каталогов в Linux и FUSE
+G5 | Terminal input recording | Запись терминального ввода
+G6 | FIDO2 credentials (retired) | Учётные данные FIDO2 (упразднено)
+G7 | Organizational certificate authentication | Аутентификация по сертификатам организации
+T01 | QUIC and TLS profiles | Профили QUIC и TLS
+T02 | Fragmented ClientHello and admission | Фрагментация ClientHello и допуск
+T03 | ALPN, SNI and ECH | Согласование ALPN, SNI и ECH
+T04 | Initial trust and key pinning | Первичное доверие и привязка ключа
+T05 | Server key rotation | Ротация ключа Сервера
+T06 | Stream limits and HELLO ordering | Лимиты потоков и порядок HELLO
+T07 | Version negotiation | Согласование версии
+T08 | Capability selection | Выбор возможностей
+T09 | Missing Client destination port | Не указан порт назначения Клиента
+T10 | Missing Server listening port | Не указан порт прослушивания Сервера
+W01 | Frame decoding and test vectors | Декодирование кадров и тестовые векторы
+W02 | Payload size limits | Ограничения размера сообщения
+W03 | Stream closure and Channel rejection | Закрытие потока и отказ в открытии Канала
+W04 | Concurrent requests and reply matching | Сопоставление параллельных запросов и ответов
+W05 | HELLO and authentication timeouts | Тайм-ауты HELLO и аутентификации
+A01 | Method 4 and authorized keys | Метод 4 и разрешённые ключи
+A02 | Failed authentication | Неудачная аутентификация
+A03 | Account permissions | Права учётной записи
+A04 | Certificate validation | Проверка сертификатов
+S01 | Command output, EOF and exit | Вывод команды, конец ввода и завершение
+S02 | Access to another Account’s Session | Доступ к чужой Сессии
+S03 | Shared access and detach | Совместный доступ и отсоединение
+S04 | Path migration and reconnection | Смена пути и повторное подключение
+S05 | Replay offsets and retention | Смещения и буфер повторного вывода
+S06 | Stalled terminal reader | Остановка чтения терминала
+S07 | Terminal protection | Защита терминала
+S08 | Negotiation of traffic masking | Согласование маскировки трафика
+S09 | Timing and padding of terminal traffic | Интервалы и дополнение терминального трафика
+F01 | Directory listing and metadata | Содержимое каталога и метаданные
+F02 | Upload integrity | Целостность при отправке файла
+F03 | Download acknowledgement | Подтверждение получения файла
+F04 | Interrupted transfers and resume | Прерывание и возобновление передачи
+F05 | Destination changes during transfer | Изменение пути назначения во время передачи
+P01 | Target selection and local consent | Выбор цели и локальное согласие
+P02 | Read and create permissions | Разрешение на чтение и создание
+P03 | Transfer after approval | Передача после подтверждения
+P04 | Directory mount negotiation | Согласование монтирования каталога
+R01 | Local and remote forwarding | Локальное и удалённое перенаправление
+R02 | Bidirectional relay and half-close | Двусторонняя передача и полузакрытие
+R03 | Dynamic forwarding and DNS | Динамическое перенаправление и DNS
+H01 | Audit events | События аудита
+H02 | Output recording policy | Правила записи вывода
+H03 | History pagination | Постраничное чтение истории
+H04 | Access to Session history | Доступ к истории Сессии
+H05 | Resource limits and overload | Ограничение ресурсов и перегрузка

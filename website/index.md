@@ -1,6 +1,6 @@
 # Secure Terminal Processing Tools
 
-**Experimental · draft-117** &nbsp; [По-русски](ru.md)
+**Experimental · draft-117** &nbsp; [По-русски](ru.md) · [Identifier guide](identifiers.md)
 
 STPT carries remote terminals over QUIC. If the network drops, the Server can keep the Session alive. The Client can authenticate again and resume output from a saved position. STPT also supports file access, TCP forwarding and Session history.
 
