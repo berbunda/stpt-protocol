@@ -1,0 +1,58 @@
+[project]
+site_name = "STPT Protocol"
+site_url = "https://berbunda.github.io/stpt-protocol/"
+repo_url = "https://github.com/berbunda/stpt-protocol"
+docs_dir = "site-source"
+nav = [
+  {"Overview" = "index.md"},
+  {"Protocol" = [
+    {"Specification" = "specs_en/PROTOCOL.md"},
+    {"Design decisions" = "specs_en/DECISIONS.md"},
+    {"IANA" = "docs_en/PK005_IANA.md"},
+    {"Release criteria" = "docs_en/RELEASE_CRITERIA.md"},
+    {"Roadmap" = "docs_en/ROADMAP.md"}
+  ]},
+  {"Interoperability" = [
+    {"Schema" = "specs_en/SCHEMA.md"},
+    {"Test vectors" = "specs_en/VECTORS.md"},
+    {"Conformance" = "specs_en/CONFORMANCE.md"},
+    {"Candidate tests" = "specs_en/CONFORMANCE-1-candidate.md"},
+    {"Requirements" = "docs_en/PL006_INDEX.md"}
+  ]},
+  {"Русский" = [
+    {"Обзор" = "ru.md"},
+    {"Спецификация" = "specs_ru/PROTOCOL-RU.md"},
+    {"Решения" = "specs_ru/DECISIONS-RU.md"},
+    {"Схема" = "specs_ru/SCHEMA-RU.md"},
+    {"Векторы" = "specs_ru/VECTORS-RU.md"},
+    {"Соответствие" = "specs_ru/CONFORMANCE-RU.md"},
+    {"Кандидат" = "specs_ru/CONFORMANCE-1-candidate-RU.md"},
+    {"Требования" = "docs_ru/PL006_INDEX-RU.md"},
+    {"IANA" = "docs_ru/PK005_IANA-RU.md"},
+    {"Критерии выпуска" = "docs_ru/RELEASE_CRITERIA-RU.md"},
+    {"Дорожная карта" = "docs_ru/ROADMAP-RU.md"}
+  ]}
+]
+
+[project.theme]
+features = ["navigation.tabs", "navigation.top", "search.highlight", "content.code.copy"]
+
+[[project.theme.palette]]
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Light mode"
+
+[project.markdown_extensions]
+attr_list = {}
+tables = {}
+toc.permalink = true
+toc.slugify.object = "pymdownx.slugs.slugify"
+toc.slugify.kwds.case = "lower"
+pymdownx.superfences = {}
+pymdownx.highlight = {}
+pymdownx.tasklist.custom_checkbox = true
