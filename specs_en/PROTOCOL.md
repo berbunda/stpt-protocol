@@ -1,6 +1,6 @@
 # STPT Protocol Specification
 
-**Experimental draft-117 · 2026-12-26.** Independent specification for implementation and interoperability testing. This document does not establish an Internet Standard.
+**Experimental draft-118 · 2026-12-27.** Independent specification for implementation and interoperability testing. This document does not establish an Internet Standard.
 
 ## Abstract
 
@@ -178,7 +178,7 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 - Every new Connection MUST use a full handshake with fresh Server CertificateVerify (§9.5) and fresh user authentication (§12). Clients MUST NOT offer a TLS PSK and Servers MUST NOT select one. Even `psk_dhe_ke` omits the required Server signature ([RFC 8446 §2.2](https://www.rfc-editor.org/rfc/rfc8446.html#section-2.2)). QUIC path migration continues the same Connection.
 
 ## 6.3	ALPN
-- The draft and 1.0 candidate use the case-sensitive ALPN token `stpt` (0x73 0x74 0x70 0x74). Its [IANA registration](../docs_en/PK005_IANA.md) is proposed. The Client MUST offer only this token and MUST require its selection before HELLO. Subject to the admission silence rules (§§6.2, 9.5), the Server MUST select it or abort for lack of a common protocol with `no_application_protocol`. Neither peer may fall back to another token.
+- The draft and 1.0 candidate use the case-sensitive ALPN token `stpt` (0x73 0x74 0x70 0x74). Its [IANA registration](../docs_en/PK005_IANA.md) is pending. The Client MUST offer only this token and MUST require its selection before HELLO. Subject to the admission silence rules (§§6.2, 9.5), the Server MUST select it or abort for lack of a common protocol with `no_application_protocol`. Neither peer may fall back to another token.
 - Apply the same ALPN requirement to both profiles, both Server trust modes, reconnects and verification-only probes. After admission, failure to negotiate an application protocol requires immediate closure with the TLS alert `no_application_protocol` (QUIC CRYPTO_ERROR 0x0178, [RFC 9001 §8.1](https://www.rfc-editor.org/rfc/rfc9001.html#section-8.1)). This is outside the STPT error namespace (§13.2). A failed handshake MUST NOT create or replace a trust entry.
 - The token does not carry the wire protocol version; the version is negotiated inside the Connection (§5, §11). An incompatible HELLO encoding requires a distinct token. Any registry-driven replacement requires an explicit specification revision.
 
@@ -195,7 +195,7 @@ Each Connection is one QUIC connection secured by TLS 1.3.
 ## 6.6	Port
 - STPT has no default UDP port. In both the draft and STPT 1.0, endpoints MUST NOT infer a missing port, including the former default 843.
 - The Client and Server MUST support explicit configuration. Require a Client destination port and a Server listening port (each 1–65535). Reject missing configuration before connecting or binding, respectively. Never probe an alternative port after failure.
-- Both transport profiles use this rule. [PK007](../docs_en/PK005_IANA.md) proposes the UDP service name `stpt` without a port assignment. The name supplies no port and triggers no discovery. Capabilities share the Connection. The destination port is part of the trust address (§9.7). A port number or successful bind provides no proof of Server Identity.
+- Both transport profiles use this rule. STPT does not use service discovery. Capabilities share the Connection. The destination port is part of the trust address (§9.7). A port number or successful bind provides no proof of Server Identity.
 
 ## 6.7  Transport and Server signature profiles (PB013, PI008)
 
@@ -376,7 +376,7 @@ The external destination port controls trust even when a gateway translates it t
 - Preserve explicitly configured ports across upgrades. For a saved target that used a former default, migration MUST record the verified old port explicitly or require an explicit choice before reuse. Never transfer trust to a different port automatically. If a later revision replaces the ALPN only, the address remains the same. Require the revised token and reverify the existing identity under the configured profile and trust mode.
 - Automatic reconnect and reattach MUST retain the original trust address, profile and trust mode and recheck trust. Changing destination requires an explicit new connection decision. Never redirect queued input, grants or pending requests to the new destination.
 
-See the [deployment and verification procedures](../docs_en/PL004_REVIEW.md). Registry disposition remains with PK007.
+See the [deployment and verification procedures](../docs_en/PL004_REVIEW.md). Registry disposition remains with PK008.
 
 # 10	HELLO and handshake sequence
 
@@ -2123,7 +2123,7 @@ The [W6 review](../docs_en/PL007_REVIEW.md) records the threat boundaries, indep
 
 # IANA Considerations
 
-These are proposals for [PK007](../docs_en/PK005_IANA.md). Neither entry has been assigned. The same identifiers serve both transport profiles. STPT negotiates wire versions in HELLO after TLS (§§5, 10–11).
+The sole [PK008](../docs_en/PK005_IANA.md) request is for ALPN. Both transport profiles use the same token. STPT negotiates wire versions in HELLO after TLS (§§5, 10–11).
 
 ## TLS application-layer protocol negotiation
 
@@ -2135,15 +2135,7 @@ These are proposals for [PK007](../docs_en/PK005_IANA.md). Neither entry has bee
 
 ## Service name and transport protocol port number
 
-| [Service and port registry](https://www.iana.org/assignments/service-names-port-numbers/) field | Proposed value |
-|---|---|
-| Service name | `stpt` |
-| Transport | UDP only |
-| Port number | None requested |
-| Description | Remote terminal access with persistent sessions over QUIC |
-| Reference | This specification, §§6.1–6.7 and 9.7 |
-
-Request the service name only for UDP. STPT defines no DNS-SD TXT keys. Registration does not change the explicit port rule (§6.6). TCP forwarding uses existing STPT Connections and requires no TCP allocation.
+STPT requests neither a service name nor a port number. Configure UDP ports explicitly (§6.6). STPT defines no DNS-SD TXT keys. TCP forwarding uses existing STPT Connections and requires no TCP allocation.
 
 # Supporting material
 
@@ -2154,7 +2146,7 @@ The following dispositions are final for candidate scope. The specification rema
 | Sections | Candidate disposition |
 |---|---|
 | §§0–5 | Adopt the role, state and version rules. Keep the final version inactive until publication. |
-| §§6, 9 | Adopt both full-handshake profiles and both trust modes. Defer PSK resumption to preserve §9.5. See §§6.3 and 6.6 for provisional identifiers. Apply §9.7 on endpoint changes. Registration remains open under PK007. |
+| §§6, 9 | Adopt both full-handshake profiles and both trust modes. Defer PSK resumption to preserve §9.5. See §§6.3 and 6.6 for ALPN and explicit ports. Apply §9.7 on endpoint changes. Registration remains open under PK008. |
 | §§7–8, 10–13 | Adopt framing, negotiation, authentication and scoped errors. Apply the envelope checks before service-specific validation. |
 | §§14–15 | Adopt terminal and Session semantics including independent Connection loss, exit delivery and explicit termination. |
 | §16 (PE001–PE005) | Adopt profile 1 under capability 1. Upload retention and download resume remain independently optional (§16.14). |
@@ -2339,3 +2331,4 @@ Each dependency applies within the scope of the profile or feature that uses it.
 - draft-115 (2026-12-23): removes implicit UDP 843 pending adoption of an IANA assignment (§6.6, PL010). No message format changes.
 - draft-116 (2026-12-23): adds an abstract, a worked example through reattachment, IANA considerations and classified references. Labels implementation notes and moves the PL002 review to supporting material. No wire or registration policy change.
 - draft-117 (2026-12-26): adopts explicit ports for STPT 1.0 and withdraws the proposed UDP number request (§6.6, PK007). ALPN and service name remain proposed. No wire format change.
+- draft-118 (2026-12-27): limits the IANA request to ALPN (PK008). No service name or port is requested. ALPN bytes and wire behavior are unchanged.

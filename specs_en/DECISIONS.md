@@ -591,3 +591,7 @@ Decided 2026-12-26. [Draft-117](PROTOCOL.md) supersedes §67 and the original UD
 # 77 Notifying IANA of STPT changes
 
 2026-12-27. Apply the [PK007 policy](../docs_en/PK005_IANA.md#when-to-notify-iana) separately to ALPN and the UDP service name. Assess compatibility and registry accuracy. Ship urgent fixes without waiting for IANA.
+
+# 78 ALPN only (PK008)
+
+2026-12-27. This supersedes the two-request plan in §§74–77. [PK008](../docs_en/PK005_IANA.md) continues the pending ALPN request. No service name or port application was filed. Reconsider the service name only if IANA recommends it. W3 still requires an ALPN outcome and explicit port checks.

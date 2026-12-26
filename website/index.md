@@ -1,6 +1,6 @@
 # Secure Terminal Processing Tools
 
-**Experimental · draft-117** &nbsp; [По-русски](ru.md) · [Identifier guide](identifiers.md)
+**Experimental · draft-118** &nbsp; [По-русски](ru.md) · [Identifier guide](identifiers.md)
 
 STPT carries remote terminals over QUIC. If the network drops, the Server can keep the Session alive. The Client can authenticate again and resume output from a saved position. STPT also supports file access, TCP forwarding and Session history.
 
@@ -15,7 +15,7 @@ Choose the same transport profile on both sides. Set the Server's listening port
 
 [Draft-117](../specs_en/PROTOCOL.md) governs behavior if an older example disagrees. A document revision and a negotiated wire version are independent.
 
-| Material | Origin | Use with draft-117 |
+| Material | Origin | Use with draft-118 |
 | --- | --- | --- |
 | [Vectors](../specs_en/VECTORS.md) · [JSON](../specs_en/vectors.json) | draft-99 | Independent encoding examples for wire `0xFF000001`. Array order does not describe a handshake. |
 | [Conformance scenarios](../specs_en/CONFORMANCE.md) · [Requirement index](../docs_en/PL006_INDEX.md) | draft-101 | Test both profiles on the draft wire. Include the updates below. |
@@ -30,6 +30,6 @@ Apply these changes to both suites.
 
 ## Publication status
 
-Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PK007](../docs_en/PK005_IANA.md) covers ALPN `stpt` and the UDP service name `stpt` only. STPT has no default port. Both endpoints require explicit ports even after registration. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).
+Version 1 remains [on hold](../docs_en/PL008_DECISION.md). [PK008](../docs_en/PK005_IANA.md) tracks ALPN `stpt` only. No service name or port is requested. STPT has no default port. Both endpoints require explicit ports even after registration. See the [release criteria](../docs_en/RELEASE_CRITERIA.md) and [roadmap](../docs_en/ROADMAP.md).
 
 [Pinned draft-117 for IANA](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md) · [References and verification](../docs_en/PL011_REVIEW.md)

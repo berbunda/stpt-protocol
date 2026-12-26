@@ -1,5 +1,5 @@
 # PL004 — deploying STPT across endpoint changes
-**2026-12-26 · draft-117.** [PK007](PK005_IANA.md) replaces PK005 for the next W3 review. Resolve ALPN and the UDP service name only. Keep explicit ports for both profiles. The earlier assessment below does not approve a release.
+**2026-12-27 · draft-118.** [PK008](PK005_IANA.md) limits the W3 registry check to ALPN. Keep explicit ports for both profiles. The earlier assessment below does not approve a release.
 
 
 Reviewed 2026-12-14 against draft-107. [Draft-108 §§6, 8–10 and 15.12](../specs_en/PROTOCOL.md) apply the [PK005 policy](PK005_IANA.md) to normal sessions, reconnects and key verification. The reconciliation is complete for the proposed values. [W3](RELEASE_CRITERIA.md) remains blocked on the two registry outcomes or a separately approved alternative. Recheck this document and the tests after either value changes.

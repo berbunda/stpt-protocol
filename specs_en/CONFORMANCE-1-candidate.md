@@ -1,10 +1,10 @@
 # STPT wire version 1 candidate scenarios
 
-This suite originated with draft-109. Use [draft-117](PROTOCOL.md) with isolated peers only. D denotes the deployed draft `0xFF000001` and F the proposed final `0x00000001`. Use F alone by default in this suite. Enable D only where a case specifies it. These tests confer no allocation or deployment permission.
+This suite originated with draft-109. Use [draft-118](PROTOCOL.md) with isolated peers only. D denotes the deployed draft `0xFF000001` and F the proposed final `0x00000001`. Use F alone by default in this suite. Enable D only where a case specifies it. These tests confer no allocation or deployment permission.
 
 ## Applying PK003
 
-Run all [PK003 scenarios](CONFORMANCE.md) with their original IDs, roles, capability conditions, observations and reporting rules. Apply the following changes for F. Follow draft-117 if an earlier expectation conflicts with it.
+Run all [PK003 scenarios](CONFORMANCE.md) with their original IDs, roles, capability conditions, observations and reporting rules. Apply the following changes for F. Follow draft-118 if an earlier expectation conflicts with it.
 
 - T01–T03. Configure an explicit UDP destination. Use exactly `stpt` for both profiles and trust modes. Repeat a full TLS handshake on reconnect without PSK or early data. After admission, missing common ALPN ends the handshake with QUIC error `0x0178` before HELLO. Keep the admission silence cases separate.
 - T04–T06. Bind trust and rotation to the public host and effective UDP port. A verification-only probe checks ALPN and identity without HELLO. On a normal trusted Connection exchange HELLO on stream 0 before fresh authentication. Reattach requires a new authenticated Connection.

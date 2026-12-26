@@ -94,7 +94,8 @@ Tier PH scenario review completed ✅ 2026-11-27 in draft-64. See [RH001–RH003
 - [x] PK004  [criteria for version 1.0, first final wire version](RELEASE_CRITERIA.md) ➕ 2026-10-13 ✅ 2026-12-13
 - [x] PK005  IANA registration: ALPN, port ➕ 2026-10-13 ❌ 2026-12-26 → PK007
 - [x] PK006  evaluate [Open Quantum Safe liboqs](https://openquantumsafe.org/liboqs/) for KEM and signature prototypes, test vectors and cross-implementation checks (PB014, PI010) ➕ 2026-12-12 ✅ 2026-12-13
-- [ ] PK007  register ALPN `stpt` and the UDP service name `stpt` with IANA without a port number ➕ 2026-12-26 — [applications and status](PK005_IANA.md)
+- [x] PK007  register ALPN `stpt` and the UDP service name `stpt` with IANA without a port number ➕ 2026-12-26 ❌ 2026-12-27 → PK008
+- [ ] PK008  resolve the existing IANA request for ALPN `stpt` only ➕ 2026-12-27 — [status](PK005_IANA.md)
 
 # 12	Tier PL — Release Preparation
 
@@ -108,7 +109,7 @@ Use the [wire release criteria](RELEASE_CRITERIA.md) to assess a frozen candidat
 - [x] PL006  map mandatory requirements to evidence and verify independent interoperability and optional feature selection ([W5 review](PL006_REVIEW.md)) ➕ 2026-12-14 ✅ 2026-12-14
 - [x] PL007  review the frozen threat model, profile interoperability, handshake limits and residual risks ([W6 review](PL007_REVIEW.md)) ➕ 2026-12-14 ✅ 2026-12-14
 - [ ] PL008  record the W1–W6 decision and publish the approved first final wire version and supporting materials ➕ 2026-12-14
-  - [HOLD on 2026-12-14](PL008_DECISION.md). Reassess the [RL007 results](https://github.com/berbunda/stpt/blob/main/docs_en/TESTS.md#rl007-request-result-scope) with PK007 and PL009 before publication.
+  - [HOLD on 2026-12-14](PL008_DECISION.md). Reassess the [RL007 results](https://github.com/berbunda/stpt/blob/main/docs_en/TESTS.md#rl007-request-result-scope) with PK008 and PL009 before publication.
 - [x] PL009  verify selected use and inactive handling for capabilities 1–6 with role-specific effects and [candidate evidence](PL008_DECISION.md#finding-2--feature-evidence) ([W5](PL009_REVIEW.md)) ➕ 2026-12-14 ✅ 2026-12-20
 
 - [x] PL010  assess [IANA registration readiness](PK005_IANA.md) and identify open issues affecting the proposed identifiers ➕ 2026-12-17 ✅ 2026-12-23

@@ -5,7 +5,7 @@ Read each row left to right. M means MUST and N means MUST NOT. Use L followed b
 Use the full clause and its conditions for each applicable role. See the [inspection procedure and results](PL006_REVIEW.md).
 Routes identify evidence to inspect. They do not assign a passing verdict.
 
-SHA-256 of indexed lines joined by LF without a trailing newline `4a48567071bee5a3aa27390f070fea25b03a272a2c94f0ecb2d5536aa2cc3efe`.
+SHA-256 of indexed lines joined by LF without a trailing newline `473429f443159001c4af6cffdf7895c206b7b37f47c21d92114120565d489e08`.
 
 | Source line | Section | Ordered marks | PK003 | Inspection under stpt/src |
 |---|---|---|---|---|

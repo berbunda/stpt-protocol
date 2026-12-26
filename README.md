@@ -2,7 +2,7 @@
 
 [Documentation](https://berbunda.github.io/stpt-protocol/) · [English overview](website/index.md) · [Обзор на русском](website/ru.md) · [Build locally](website/README.md)
 
-Secure Terminal Processing Tools (STPT) provides authenticated remote terminal access over QUIC. A Client can reconnect to a retained Session after losing its Connection. Start with the [draft-117 overview and example exchange](specs_en/PROTOCOL.md#protocol-overview).
+Secure Terminal Processing Tools (STPT) provides authenticated remote terminal access over QUIC. A Client can reconnect to a retained Session after losing its Connection. Start with the [draft-118 overview and example exchange](specs_en/PROTOCOL.md#protocol-overview).
 
 На русском языке · [Спецификация](specs_ru/PROTOCOL-RU.md) · [Схема CDDL](specs_ru/stpt-ru.cddl) · [Решения](specs_ru/DECISIONS-RU.md) · [Дорожная карта](docs_ru/ROADMAP-RU.md)
 
@@ -14,7 +14,7 @@ The [STPT 1.0 candidate scope](specs_en/PROTOCOL.md#scope-for-stpt-10-pl001) cov
 
 [Pinned draft-117 for IANA](https://github.com/berbunda/stpt-protocol/blob/64387328affd71705cc25462665d9ff9bd1c9338/specs_en/PROTOCOL.md) · [PL011 verification](docs_en/PL011_REVIEW.md) · [Проверка ссылок](docs_ru/PL011_REVIEW-RU.md)
 
-[PK007](docs_en/PK005_IANA.md) proposes ALPN `stpt` and the UDP service name `stpt` only. STPT has no default UDP port. Configure both endpoints explicitly, including after registration. Earlier software inferred UDP 843. Follow the [deployment and trust procedures](docs_en/PL004_REVIEW.md) before changing a destination.
+[PK008](docs_en/PK005_IANA.md) tracks ALPN `stpt` only. No service name or port is requested. STPT has no default UDP port. Configure both endpoints explicitly, including after registration. Earlier software inferred UDP 843. Follow the [deployment and trust procedures](docs_en/PL004_REVIEW.md) before changing a destination.
 
 [Conformance scenarios](specs_en/CONFORMANCE.md) cover Client and Server behavior, observable outcomes and reporting for the core protocol and all six capabilities.
 

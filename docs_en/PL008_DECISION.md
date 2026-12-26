@@ -1,5 +1,5 @@
 # PL008 decision 1 — first final wire version
-**2026-12-26 · draft-117.** [PK007](PK005_IANA.md) replaces PK005 for the next W3 review. Resolve ALPN and the UDP service name only. Keep explicit ports for both profiles. The earlier assessment below does not approve a release.
+**2026-12-27 · draft-118.** [PK008](PK005_IANA.md) limits the W3 registry check to ALPN. Keep explicit ports for both profiles. The earlier assessment below does not approve a release.
 
 
 Update 2026-12-19. Draft-114 §13.2 allows code 7 in REQUEST_RESULT under §12.6. Use code 10 for the wrong-scope example. The original assessment below concerns the earlier draft.
@@ -54,7 +54,7 @@ The [index](PL006_INDEX.md) identifies checks. Each passing verdict requires obs
 
 On 2026-12-14 the [IANA ALPN CSV](https://www.iana.org/assignments/tls-extensiontype-values/alpn-protocol-ids.csv) had no STPT entry or matching token. The [service registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv) had no service named `stpt`. Port 843 falls in the unassigned range 834–846. Absence provides no reservation or refusal. Keep explicit ports for candidate tests. No application was sent.
 
-1. Complete PK007 for both identifiers with authoritative outcomes or, if unavailable, an explicit reviewed deployable alternative. Reconcile §§6, 9 and 10, deployment, pins, rotation, reconnect and rollback. Recheck both registries.
+1. Resolve PK008 for ALPN under W3. Reconcile §§6, 9 and 10, deployment, pins, rotation, reconnect and rollback. Recheck the ALPN registry.
 2. Close RL007 and PL009 with evidence. For RL003 retain the [§13.5 deviations](PL007_REVIEW.md#threats-evidence-and-residual-risk) and the required capacity, signer and recovery checks. Quotas are a SHOULD. The availability finding alone does not change it into a wire MUST.
 3. Freeze the revised inputs. Record immutable revisions or digests, compare changes and rerun affected checks. Carry evidence forward only with a reason. Issue another dated W1–W6 decision. Only six PASS verdicts permit the PL008 publication step described in [PK004](RELEASE_CRITERIA.md#version-transition-checks). A1–A5 require a separate program decision.
 

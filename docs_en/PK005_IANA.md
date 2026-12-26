@@ -1,6 +1,10 @@
-# PK007 — STPT transport identifiers
+# PK008 — STPT ALPN registration
 
-**Status as of 2026-12-27.** The applicant reported submitting the ALPN `stpt` request and receiving an IANA ticket number. A decision is pending. The UDP service name `stpt` request has not been submitted. PK007 and W3 remain open.
+**Status as of 2026-12-27.** The applicant reported submitting the ALPN `stpt` request and receiving an IANA ticket number. A decision is pending. PK008 replaces PK007. W3 remains open.
+
+**Scope.** No application for a service name or port number was filed or is required for release. Reconsider a service name only if IANA recommends it. Both endpoints use explicit UDP ports. The local systemd unit `stpt.service` is independent of the IANA registry.
+
+**Notification assessment · draft-118.** The ALPN fields, handshake and interoperability are unchanged. The pinned draft-117 ALPN section remains accurate. Keep the existing request and reference. No notification or second filing is needed.
 
 ## When to notify IANA
 
@@ -25,7 +29,7 @@ Registry procedures and context are described in [RFC 7301 §6](https://www.rfc-
 
 ## PL012 — technical review · 2026-12-26
 
-**Decision · 2026-12-26.** [Draft-117](../specs_en/PROTOCOL.md#iana-considerations) and [decision §74](../specs_en/DECISIONS.md) replace PK005. Request ALPN `stpt` and the UDP service name `stpt` only. No port number will be requested.
+**Historical plan · 2026-12-26.** [Decision §78](../specs_en/DECISIONS.md) supersedes the service name proposal from §74.
 
 ### Why register the ALPN token?
 
@@ -33,7 +37,7 @@ A UDP destination routes packets to a listener. It cannot tell the TLS stack whi
 
 ### Service registration and question 7
 
-Choose **Service name only**, **UDP**, name `stpt` on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field empty. For **Defined TXT keys** enter “None. STPT defines no DNS-SD TXT keys.” A registered name gives operators a common service label independent of the local port. It neither supplies a default number nor enables automatic discovery. See [RFC 6335 §7](https://www.rfc-editor.org/rfc/rfc6335.html#section-7) and [RFC 7605 §§7.1–7.2](https://www.rfc-editor.org/rfc/rfc7605.html#section-7.1).
+Archived option only. Choose **Service name only**, **UDP**, name `stpt` on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field empty. For **Defined TXT keys** enter “None. STPT defines no DNS-SD TXT keys.” A registered name gives operators a common service label independent of the local port. It neither supplies a default number nor enables automatic discovery. See [RFC 6335 §7](https://www.rfc-editor.org/rfc/rfc6335.html#section-7) and [RFC 7605 §§7.1–7.2](https://www.rfc-editor.org/rfc/rfc7605.html#section-7.1).
 
 | Option | Effect on first contact |
 |---|---|
@@ -45,7 +49,7 @@ Choose **Service name only**, **UDP**, name `stpt` on the [IANA form](https://ww
 
 **Answer 7.** No port number is requested. Operators distribute the host and UDP port together. This works without service discovery or a shared listener.
 
-**Release impact.** [W3](RELEASE_CRITERIA.md) requires decisions for ALPN and the service name. Neither registration supplies a default port. Check missing and explicit ports under §6.6 and address-bound trust under §9.7.
+**Release impact.** [W3](RELEASE_CRITERIA.md) requires an ALPN decision and checks of explicit and missing ports (§6.6) and address-bound trust (§9.7).
 
 ## Original request and review history
 
@@ -62,13 +66,13 @@ Rechecking the CSVs linked below found no matching service name ignoring case, A
 
 1. [PL011](PL011_REVIEW.md). Verified both public references to draft-117 on 2026-12-27.
 2. PL012. Technical assessment adopted on 2026-12-26.
-3. [PL013](#pl013). Both drafts reviewed on 2026-12-27. PK007 and W3 remain open.
+3. [PL013](#pl013). Both drafts reviewed on 2026-12-27. PK008 and W3 remain open.
 
 ## Registry evidence
 
 The [IANA ALPN registry](https://www.iana.org/assignments/tls-extensiontype-values/#alpn-protocol-ids) contained no entry for STPT or the exact sequence `73 74 70 74` in the [ALPN CSV](https://www.iana.org/assignments/tls-extensiontype-values/alpn-protocol-ids.csv). The name and bytes are proposed under [RFC 7301 §6](https://www.rfc-editor.org/rfc/rfc7301.html#section-6), Expert Review.
 
-In the [IANA service and port CSV](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv), a case-insensitive service-name lookup found no `stpt`. Checking both individual numbers and inclusive ranges put 843 within the unassigned block 834–846. These observations confer no reservation. Recheck both registries before submission and before release.
+In the [IANA service and port CSV](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv), a case-insensitive service-name lookup found no `stpt`. Checking both individual numbers and inclusive ranges put 843 within the unassigned block 834–846. These observations confer no reservation.
 
 The service name is independent of port allocation. See [RFC 6335 §7](https://www.rfc-editor.org/rfc/rfc6335.html#section-7).
 
@@ -86,7 +90,9 @@ Use the [general protocol registration form](https://www.iana.org/form/protocol-
 
 STPT provides authenticated remote terminal access and persistent Sessions over QUIC v1. The endpoints need to select STPT during TLS before interpreting any application stream. Both transport profiles use the same identifier. The Client offers only this protocol. The Server selects it when supported. A mismatch prevents STPT application traffic. The protected HELLO exchange negotiates the wire version and optional capabilities after Server verification.
 
-## Service application draft
+## Archived service name draft
+
+**Do not file.** The following form instructions and answers preserve the PL013 review. Revalidate them only if IANA recommends a service name.
 
 Select **Service name only** and **UDP** on the [IANA form](https://www.iana.org/form/ports-services). Leave the port field blank.Leave the DCCP Service Code blank as well. Include the full URL with its fragment and the technical description with all four steps in Reference. Copy answers 1–11 into the corresponding usage fields.
 
@@ -139,7 +145,7 @@ The applicant supplied a full name and email address for all three roles on both
 
 ## Submission and release record
 
-Recheck the registries and PL011 references immediately before filing. The applicant enters contact details and the email verification code directly in the IANA form and accepts the ICANN terms for each request.
+Follow up on ALPN in the existing IANA thread.
 
 Record each request reference, disposition, date and public registry link independently. If a value differs from the request, review it before adoption. If registration is unavailable, document a separate deployable alternative under W3. A pending request cannot pass W3.
 
