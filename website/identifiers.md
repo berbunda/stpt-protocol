@@ -36,17 +36,27 @@ In **PK007**, **P** means protocol, **K** identifies the tier and **007** is the
 
 ## Program roadmap {{ #program }}
 
-**R** (realisation) identifies the STPT implementation. The second letter identifies the tier and three digits identify the item. Links point to the published English program roadmap at revision `110deec`.
+**R** (realisation) identifies the STPT implementation. The second letter identifies the tier and three digits identify the item. Links open entries in the [English program roadmap]({program_url}).
 
 {program}
 
-**RL** covers release preparation. This tier is absent from that revision.
+### RL · Release preparation {{ #rl }}
 
-Related release checks
+Each RL code links to a program task. An A code links to the corresponding release criterion. Completing one task does not approve the release.
 
-- RL001 → [Criterion A1](docs_en/RELEASE_CRITERIA.md#A1)
-- RL002 → [Criterion A2](docs_en/RELEASE_CRITERIA.md#A2)
-- RL003 → [Criterion A3](docs_en/RELEASE_CRITERIA.md#A3)
-- RL004 → [Criterion A4](docs_en/RELEASE_CRITERIA.md#A4)
-- RL005 → [Criterion A5](docs_en/RELEASE_CRITERIA.md#A5)
-- RL007 → [Error scope](docs_en/PL008_DECISION.md#finding-1--wrong-error-scope)
+| Task | Scope |
+| --- | --- |
+| {RL001} | Align the program with the specification · [A1](docs_en/RELEASE_CRITERIA.md#A1) |
+| {RL002} | Windows and Linux interoperability · [A2](docs_en/RELEASE_CRITERIA.md#A2) |
+| {RL003} | Regression tests and recovery · [A3](docs_en/RELEASE_CRITERIA.md#A3) |
+| {RL004} | Installation, upgrade and rollback · [A4](docs_en/RELEASE_CRITERIA.md#A4) |
+| {RL005} | Reproducible builds and signatures · [A5](docs_en/RELEASE_CRITERIA.md#A5) |
+| {RL006} | Release decision and publication of STPT 1.0 |
+| {RL007} | [REQUEST_RESULT error scope](docs_en/PL008_DECISION.md#finding-1--wrong-error-scope) |
+| {RL008} | Quinn admission and ALPN |
+| {RL009} | Connection isolation on a shared UDP address |
+| {RL010} | Handshake cleanup and recovery |
+| {RL011} | Reproducible Quinn and rustls patches |
+| {RL012} | Automated verification of vendored sources |
+| {RL013} | Patch assumptions and dependency upgrades |
+| {RL014} | Corrections to transport patches |

@@ -10,10 +10,13 @@ def read(path):
     return path.read_text(encoding="utf-8")
 
 
-def program_rows():
-    revision, *rows = read(HERE / "program-lines.txt").splitlines()
-    base = f"https://github.com/berbunda/stpt/blob/{revision}/docs/ROADMAP.md?plain=1"
-    return {code: f"{base}#L{line}" for code, line in map(str.split, rows)}
+def program_rows(ru):
+    revision, *codes = read(HERE / "program-items.txt").splitlines()
+    if not re.fullmatch(r"[a-f0-9]{40}", revision) or len(set(codes)) != len(codes):
+        raise ValueError("Invalid program roadmap snapshot")
+    path = "docs_ru/ROADMAP-RU.md" if ru else "docs_en/ROADMAP.md"
+    base = f"https://github.com/berbunda/stpt/blob/{revision}/{path}"
+    return base, {code: f"{base}#{code.lower()}" for code in codes}
 
 
 def table(rows, ru):
@@ -69,7 +72,8 @@ def generate(root, ru):
     roadmap = read(root / docs / ("ROADMAP" + suffix + ".md"))
     tiers = dict(re.findall(r"^# \d+\s+\S+ (P[A-Z]) — (.+)$", roadmap, re.M))
     add_anchors(docs, "ROADMAP", r"(?<=^- \[[ x]\] )(P[A-Z]\d{3})\b")
-    targets.update(program_rows())
+    program_url, program = program_rows(ru)
+    targets.update(program)
 
     def roadmap_table(track, titles):
         groups = defaultdict(list)
@@ -83,15 +87,16 @@ def generate(root, ru):
         return "\n".join(rows)
 
     sections = {
+        "program_url": program_url,
         "protocol": roadmap_table("P", tiers),
         "program": roadmap_table("R", dict(zip(
-            ("R" + c for c in "ABCDEFGHIJK"),
+            ("R" + c for c in "ABCDEFGHIJKL"),
             ("Основы", "Транспорт", "Терминал", "Сессия", "Передача файлов",
              "Файлы Клиента", "Перенаправление портов", "Аудит", "Аутентификация",
-             "Усиление защиты", "Пакеты и развёртывание") if ru else
+             "Усиление защиты", "Пакеты и развёртывание", "Подготовка выпуска") if ru else
             ("Foundation", "Transport", "Terminal", "Session", "File transfer",
              "Client files", "Port forwarding", "Audit", "Authentication",
-             "Hardening", "Packaging and deployment")))),
+             "Hardening", "Packaging and deployment", "Release preparation")))),
     }
     topics = {
         "T": ("Transport and trust", "Транспорт и доверие"),
@@ -111,6 +116,7 @@ def generate(root, ru):
     for key, pattern in (("release", r"[WA]\d"), ("gates", r"G\d+")):
         sections[key] = table([(link(c), labels[c]) for c in labels if re.fullmatch(pattern, c)], ru)
 
+    sections.update({code: link(code) for code in program if code.startswith("RL")})
     name = "identifiers-ru.md" if ru else "identifiers.md"
     guide = read(HERE / name).format(**sections)
     missing = [code for code in targets if link(code) not in guide]

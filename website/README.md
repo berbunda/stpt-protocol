@@ -17,4 +17,4 @@ The [workflow](../.github/workflows/docs.yml) validates pull requests. A push to
 
 Edit both `identifiers*.md` templates and the short English and Russian labels in `identifiers.txt`. The build adds anchors to staged copies only. It checks label coverage, matching languages, links to every listed item and rendered internal destinations.
 
-The program lives in another repository. The first line of `program-lines.txt` pins its published commit. Subsequent lines pair each roadmap code with the source line in `docs/ROADMAP.md`. When updating this snapshot, verify the published file path, revision, line numbers and tier names together. Update the revision shown in both templates.
+The first line of `program-items.txt` pins the published program commit. Each following line is a unique roadmap ID. When refreshing the list, compare the anchors in `docs_en/ROADMAP.md` and `docs_ru/ROADMAP-RU.md` at that revision. GitHub renders anchor names in lowercase. Verify both languages and update the RL descriptions in both templates.
